@@ -1,0 +1,25 @@
+{
+  "carrier": "dhl",
+  "display_name": "DHL eCommerce",
+  "source_url": "https://parcelshop.dhl.pl/mapa/points",
+  "last_scan_started_at": "2026-12-20T16:15:27.761Z",
+  "last_scan_finished_at": "2026-12-20T16:15:37.729Z",
+  "last_success_at": "2026-12-20T16:15:37.729Z",
+  "last_status": "ok",
+  "last_error": null,
+  "duration_ms": 9968,
+  "total_active": 24436,
+  "total_inactive": 0,
+  "total_removed": 0,
+  "lockers_active": 9843,
+  "pudo_active": 14593,
+  "enriched_count": 200,
+  "last_diff": {
+    "added": 24436,
+    "modified": 0,
+    "removed": 0,
+    "restored": 0,
+    "unchanged": 0,
+    "enriched_this_run": 200
+  }
+}

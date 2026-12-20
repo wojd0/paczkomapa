@@ -1,0 +1,25 @@
+{
+  "carrier": "orlen",
+  "display_name": "ORLEN Paczka",
+  "source_url": "https://api.orlenpaczka.pl/WebServicePwRProd/WebServicePwR.asmx",
+  "last_scan_started_at": "2026-12-20T16:15:52.873Z",
+  "last_scan_finished_at": "2026-12-20T16:15:55.313Z",
+  "last_success_at": "2026-12-20T16:15:55.313Z",
+  "last_status": "ok",
+  "last_error": null,
+  "duration_ms": 2440,
+  "total_active": 13140,
+  "total_inactive": 0,
+  "total_removed": 0,
+  "lockers_active": 8835,
+  "pudo_active": 4305,
+  "enriched_count": 13140,
+  "last_diff": {
+    "added": 0,
+    "modified": 0,
+    "removed": 0,
+    "restored": 0,
+    "unchanged": 13140,
+    "enriched_this_run": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "carrier": "poczta_polska",
+  "display_name": "Poczta Polska / Pocztex",
+  "source_url": "https://odbiorwpunkcie.poczta-polska.pl/pliki-owp.php?t=csvK48S",
+  "last_scan_started_at": "2026-12-20T16:14:54.705Z",
+  "last_scan_finished_at": "2026-12-20T16:14:56.210Z",
+  "last_success_at": "2026-12-20T16:14:56.210Z",
+  "last_status": "ok",
+  "last_error": null,
+  "duration_ms": 1505,
+  "total_active": 26297,
+  "total_inactive": 0,
+  "total_removed": 0,
+  "lockers_active": 6314,
+  "pudo_active": 19983,
+  "enriched_count": 26297,
+  "last_diff": {
+    "added": 26297,
+    "modified": 0,
+    "removed": 0,
+    "restored": 0,
+    "unchanged": 0,
+    "enriched_this_run": 26297
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "carrier": "gls",
+  "display_name": "GLS Poland",
+  "source_url": "https://mapa.gls-poland.com/data/v4.0/country/parcels_PL.json",
+  "last_scan_started_at": "2026-12-20T16:15:11.880Z",
+  "last_scan_finished_at": "2026-12-20T16:15:27.274Z",
+  "last_success_at": "2026-12-20T16:15:27.274Z",
+  "last_status": "ok",
+  "last_error": null,
+  "duration_ms": 15394,
+  "total_active": 26547,
+  "total_inactive": 0,
+  "total_removed": 0,
+  "lockers_active": 8017,
+  "pudo_active": 18530,
+  "enriched_count": 26547,
+  "last_diff": {
+    "added": 26547,
+    "modified": 0,
+    "removed": 0,
+    "restored": 0,
+    "unchanged": 0,
+    "enriched_this_run": 26547
+  }
+}

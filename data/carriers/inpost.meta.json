@@ -1,0 +1,25 @@
+{
+  "carrier": "inpost",
+  "display_name": "InPost",
+  "source_url": "https://api-pl-points.easypack24.net/v1/points",
+  "last_scan_started_at": "2026-12-20T16:14:43.997Z",
+  "last_scan_finished_at": "2026-12-20T16:14:50.344Z",
+  "last_success_at": "2026-12-20T16:14:50.344Z",
+  "last_status": "ok",
+  "last_error": null,
+  "duration_ms": 6347,
+  "total_active": 33390,
+  "total_inactive": 933,
+  "total_removed": 0,
+  "lockers_active": 32982,
+  "pudo_active": 408,
+  "enriched_count": 34323,
+  "last_diff": {
+    "added": 34323,
+    "modified": 0,
+    "removed": 0,
+    "restored": 0,
+    "unchanged": 0,
+    "enriched_this_run": 34323
+  }
+}
