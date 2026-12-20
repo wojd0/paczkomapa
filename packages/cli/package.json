@@ -1,0 +1,24 @@
+{
+  "name": "@paczkomapa/cli",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "bin": {
+    "paczkomapa": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run src/__tests__"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@paczkomapa/core": "workspace:*",
+    "@paczkomapa/exporters": "workspace:*",
+    "@paczkomapa/scrapers": "workspace:*",
+    "commander": "^12.1.0",
+    "hono": "^4.6.14"
+  }
+}

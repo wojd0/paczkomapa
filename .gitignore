@@ -1,0 +1,14 @@
+node_modules/
+**/dist/
+exports-out/
+.vite/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Generated static web bundle assets (rebuilt from tracked data/ via pnpm build-web-data)
+packages/web/public/api/
+packages/web/public/data/
+packages/web/public/exports/

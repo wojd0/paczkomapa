@@ -1,0 +1,13 @@
+[Unit]
+Description=PaczkoMapa daily carrier scrape and static web bundle rebuild
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=paczkomapa
+WorkingDirectory=/opt/paczkomapa
+ExecStart=/usr/bin/env pnpm scrape --enrich-budget 5000 --dhl-enrich-budget 250
+ExecStartPost=/usr/bin/env pnpm build-site
+Nice=10
+TimeoutStartSec=1800

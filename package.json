@@ -1,0 +1,32 @@
+{
+  "name": "paczkomapa",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Otwartoźródłowy agregator i eksport lokalizacji paczkomatów oraz punktów odbioru w Polsce (Open-source Polish parcel locker & PUDO aggregator)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "paczkomapa": "tsx packages/cli/src/index.ts",
+    "scrape": "tsx packages/cli/src/index.ts scrape",
+    "export": "tsx packages/cli/src/index.ts export",
+    "build-web-data": "tsx packages/cli/src/index.ts build-web-data",
+    "build-site": "pnpm build-web-data && pnpm --filter @paczkomapa/web build",
+    "dev": "pnpm --filter @paczkomapa/web dev",
+    "serve": "tsx packages/cli/src/index.ts serve",
+    "status": "tsx packages/cli/src/index.ts status"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
