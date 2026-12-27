@@ -418,7 +418,9 @@ class PaczkoMapaApp {
         <span class="carrier-count">${formatInt(total)}<span class="sr-only"> ${pluralizePl(total, 'punkt', 'punkty', 'punktów')}</span></span>
       </label>
     `;
-    container.innerHTML = allRow + CARRIER_ORDER.map((id) => {
+    const allContainer = document.getElementById('carrier-all');
+    if (allContainer) allContainer.innerHTML = allRow;
+    container.innerHTML = CARRIER_ORDER.map((id) => {
       const meta = CARRIER_META[id];
       const count = this.globalMeta?.carriers[id].total_active ?? 0;
       const checked = this.activeCarriers.has(id);
@@ -604,6 +606,7 @@ class PaczkoMapaApp {
     }
     if (pointId && this.map.focusPoint(pointId)) return;
     this.map.focusMap();
+    this.map.syncObscuredMarkers();
   }
 
   private keepCardPointVisible(rec: PointRecord): void {
@@ -643,8 +646,9 @@ class PaczkoMapaApp {
       <div class="point-row"><strong>Typ:</strong> ${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</div>
       <div class="muted small">Wczytywanie szczegółów…</div>
     `;
-    card.focus({ preventScroll: true });
+    document.getElementById('btn-close-card')?.focus({ preventScroll: true });
     this.keepCardPointVisible(rec);
+    this.map.syncObscuredMarkers();
 
     const { detail, failed } = await this.fetchDetail(rec);
     if (requestId !== this.activePointRequestId) return;
@@ -730,7 +734,7 @@ class PaczkoMapaApp {
       <div class="point-row point-code">
         <strong>Kod:</strong>
         <span>${escapeHtml(rec.external_id)}</span>
-        <button id="btn-copy-code" class="code-copy-btn" type="button" aria-label="Kopiuj kod punktu ${escapeHtml(rec.external_id)}"><span id="copy-code-label">Kopiuj</span>${ICON_COPY}</button>
+        <button id="btn-copy-code" class="code-copy-btn" type="button"><span id="copy-code-label">Kopiuj</span><span class="sr-only"> kod punktu ${escapeHtml(rec.external_id)}</span>${ICON_COPY}</button>
       </div>
       ${fullAddr ? `<div class="point-row"><strong>Adres:</strong> ${escapeHtml(fullAddr)}</div>` : ''}
       ${showPartner ? `<div class="point-row"><strong>Partner:</strong> ${escapeHtml(detail!.partner!)}</div>` : ''}
@@ -765,12 +769,14 @@ class PaczkoMapaApp {
 
     card.scrollTop = 0;
     this.keepCardPointVisible(rec);
+    this.map.syncObscuredMarkers();
 
     body.querySelectorAll('details').forEach((det) => {
       det.addEventListener('toggle', () => {
         window.requestAnimationFrame(() => {
           if (det.open) det.scrollIntoView({ block: 'nearest' });
           this.keepCardPointVisible(rec);
+          this.map.syncObscuredMarkers();
         });
       });
     });

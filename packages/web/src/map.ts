@@ -286,16 +286,39 @@ export class ParcelMapController {
     });
   }
 
+  public syncObscuredMarkers(): void {
+    window.requestAnimationFrame(() => {
+      const card = document.getElementById('point-card');
+      const cover = card && !card.classList.contains('hidden') ? card.getBoundingClientRect() : null;
+      this.map
+        .getContainer()
+        .querySelectorAll<HTMLElement>('.leaflet-marker-icon[data-pm-point-id]')
+        .forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const covered =
+            cover !== null &&
+            r.left >= cover.left &&
+            r.right <= cover.right &&
+            r.top >= cover.top &&
+            r.bottom <= cover.bottom;
+          el.tabIndex = covered ? -1 : 0;
+        });
+    });
+  }
+
   public showSearchLocation(place: GeocodedPlace): void {
     this.searchPinLayer.clearLayers();
     const marker = L.marker([place.lat, place.lon], {
       icon: this.searchPinIcon,
+      keyboard: false,
+      interactive: false,
       zIndexOffset: 900,
     });
     const shortLabel = place.displayName.split(',').slice(0, 2).join(', ');
     marker.bindTooltip(escapeHtml(shortLabel), {
       direction: 'top',
       className: 'search-pin-tooltip',
+      permanent: true,
       offset: [0, -2],
     });
     marker.addTo(this.searchPinLayer);
@@ -438,7 +461,8 @@ export class ParcelMapController {
         });
         const count = props.point_count;
         const carrierNote = singleCarrier ? ` ${CARRIER_META[singleCarrier].short}` : '';
-        const clusterName = `${count.toLocaleString('pl-PL')} ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}${carrierNote} — przybliż`;
+        const countLabel = count >= 1000 ? `${spec.label} (${count.toLocaleString('pl-PL')})` : count.toLocaleString('pl-PL');
+        const clusterName = `${countLabel} ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}${carrierNote} — przybliż`;
         const marker = L.marker([lat, lon], { icon, title: clusterName });
         const expand = () => {
           const nextZoom = Math.min(
@@ -501,5 +525,6 @@ export class ParcelMapController {
       this.focusMap();
     }
 
+    this.syncObscuredMarkers();
   }
 }

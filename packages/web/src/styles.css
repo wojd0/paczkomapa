@@ -124,11 +124,6 @@ dialog:focus-visible,
   outline-offset: -3px;
 }
 
-.point-card:focus-visible,
-.modal-dialog:focus-visible {
-  outline: 1px solid transparent;
-}
-
 .sr-only {
   position: absolute !important;
   width: 1px;
@@ -215,7 +210,7 @@ dialog:focus-visible,
   display: block;
   font-size: 11px;
   color: var(--muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .btn {
@@ -376,6 +371,10 @@ dialog:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--surface-elevated);
+}
+.search-input-box input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .search-input-box input:focus {
   outline: 2px solid var(--focus-color);
@@ -585,17 +584,16 @@ dialog:focus-visible,
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding-top: 42px;
   gap: 5px;
 }
 .carrier-list > * {
   flex-shrink: 0;
 }
-.carrier-list > :first-child {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--surface);
+#carrier-all {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-bottom: 5px;
 }
 
 .carrier-item {
@@ -634,9 +632,7 @@ dialog:focus-visible,
   flex: 1;
   font-weight: 500;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .carrier-count {
   font-size: 12px;
@@ -1211,11 +1207,16 @@ dialog:focus-visible,
   overflow-wrap: break-word;
 }
 .export-card-links a,
+.kmz-list a,
 .data-table a {
   display: inline-block;
   min-width: 24px;
   min-height: 24px;
   line-height: 24px;
+}
+.modal-body:focus-visible {
+  outline: 3px solid var(--focus-color);
+  outline-offset: -3px;
 }
 .modal-body code {
   overflow-wrap: anywhere;

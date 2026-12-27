@@ -98,7 +98,7 @@
                   </svg>
                 </button>
               </div>
-              <div id="search-results" class="search-results hidden" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+              <div id="search-results" class="search-results hidden" tabindex="-1" role="listbox" aria-label="Wyniki wyszukiwania"></div>
               <div id="search-status" class="search-status hidden"></div>
               <button id="btn-nominatim" class="link-btn hidden" type="button"></button>
             </div>
@@ -122,6 +122,7 @@
 
             <div class="panel-section carrier-section">
               <span class="section-label" role="heading" aria-level="2">Przewoźnicy</span>
+              <div id="carrier-all"></div>
               <div id="carrier-list" class="carrier-list" role="group" aria-label="Przewoźnicy"></div>
               <button id="btn-reset-filters" class="link-btn reset-filters-btn hidden" type="button">
                 Resetuj filtry
@@ -235,7 +236,7 @@
           </svg>
         </button>
       </div>
-      <div id="status-modal-body" class="modal-body"></div>
+      <div id="status-modal-body" class="modal-body" tabindex="0" role="region" aria-labelledby="modal-status-title"></div>
     </dialog>
 
     <dialog id="modal-exports" class="modal-dialog" aria-labelledby="modal-exports-title">
@@ -248,7 +249,7 @@
           </svg>
         </button>
       </div>
-      <div id="exports-modal-body" class="modal-body"></div>
+      <div id="exports-modal-body" class="modal-body" tabindex="0" role="region" aria-labelledby="modal-exports-title"></div>
     </dialog>
 
     <script type="module" src="/src/main.ts"></script>
