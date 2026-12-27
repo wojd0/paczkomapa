@@ -17,7 +17,7 @@ import {
   pluralizePl,
 } from './format';
 import { summarizeOpeningHours } from './hours';
-import { ICON_CITY, ICON_NAV, ICON_PIN, renderCarrierBadgeSvg, renderTypeLegendIconSvg } from './icons';
+import { ICON_CITY, ICON_COPY, ICON_NAV, ICON_PIN, renderCarrierBadgeSvg, renderTypeLegendIconSvg } from './icons';
 import { ParcelMapController, type LocateState } from './map';
 import {
   buildCityIndex,
@@ -32,6 +32,7 @@ import {
   type SearchablePoint,
 } from './search';
 import { shardBucketForId } from './shard';
+import '@fontsource-variable/roboto';
 import './styles.css';
 import {
   CARRIER_META,
@@ -50,6 +51,24 @@ const NOMINATIM_TIMEOUT_MS = 8_000;
 
 const copyTimers = new WeakMap<HTMLElement, number>();
 
+const NEW_TAB_NOTE = '<span class="sr-only"> (otwiera się w nowej karcie)</span>';
+const ROW_HEADER_STYLE = 'font-size:inherit;text-transform:none;letter-spacing:normal;color:inherit;font-weight:400';
+
+const pendingAnnouncements: string[] = [];
+let announceTimer: number | undefined;
+
+function announce(message: string): void {
+  const region = document.getElementById('sr-announcer');
+  if (!region || !message) return;
+  if (!pendingAnnouncements.includes(message)) pendingAnnouncements.push(message);
+  region.textContent = '';
+  clearTimeout(announceTimer);
+  announceTimer = window.setTimeout(() => {
+    region.textContent = pendingAnnouncements.join(' ');
+    pendingAnnouncements.length = 0;
+  }, 120);
+}
+
 function copyText(text: string, el: HTMLElement, successLabel: string, fallbackLabel: string): void {
   const prevTimer = copyTimers.get(el);
   if (prevTimer) clearTimeout(prevTimer);
@@ -64,6 +83,7 @@ function copyText(text: string, el: HTMLElement, successLabel: string, fallbackL
 
   if (!navigator.clipboard?.writeText) {
     el.textContent = 'Brak dostępu do schowka';
+    announce('Brak dostępu do schowka');
     scheduleReset(1800);
     return;
   }
@@ -71,10 +91,12 @@ function copyText(text: string, el: HTMLElement, successLabel: string, fallbackL
     .writeText(text)
     .then(() => {
       el.textContent = successLabel;
+      announce(successLabel);
       scheduleReset(1600);
     })
     .catch(() => {
       el.textContent = 'Nie udało się skopiować';
+      announce('Nie udało się skopiować');
       scheduleReset(1800);
     });
 }
@@ -89,6 +111,8 @@ class PaczkoMapaApp {
   private activeCarriers = new Set<CarrierId>(CARRIER_ORDER);
   private typeFilter: 'all' | 'locker' | 'pudo' = 'all';
   private only247 = false;
+  private onlyOpenNow = false;
+  private openByHours = new Map<string, boolean>();
   private selectedPointRecord: PointRecord | null = null;
   private shardCache = new Map<string, Record<string, ApiParcelPoint>>();
   private geocodeCache = new Map<string, GeocodedPlace | null>();
@@ -103,6 +127,8 @@ class PaczkoMapaApp {
   private lastFilterKey = '';
   private dataLoaded = false;
   private lastDrawerOpener: HTMLElement | null = null;
+  private cardOpener: HTMLElement | null = null;
+  private dialogOpener: HTMLElement | null = null;
   private mobileQuery = window.matchMedia('(max-width: 820px)');
   private touchStartY: number | null = null;
 
@@ -110,12 +136,6 @@ class PaczkoMapaApp {
     this.map = new ParcelMapController({
       containerId: 'map',
       onSelectPoint: (rec) => void this.openPointCard(rec),
-      onViewportChange: (count) => {
-        const el = document.getElementById('visible-count');
-        const labelEl = document.getElementById('visible-label');
-        if (el) el.textContent = formatInt(count);
-        if (labelEl) labelEl.textContent = pluralizePl(count, 'punkt', 'punkty', 'punktów');
-      },
       onMapClick: () => {
         this.cancelSearchWork();
         if (!document.getElementById('point-card')?.classList.contains('hidden')) {
@@ -173,6 +193,7 @@ class PaczkoMapaApp {
             city,
             postal: row[6],
             is247: row[7] === 1,
+            hours: idx.hours?.[row[8]],
           };
         }
         return out;
@@ -224,9 +245,7 @@ class PaczkoMapaApp {
         overlay.textContent = 'Nie udało się wczytać danych. Odśwież stronę.';
       }
       const statusText = document.getElementById('status-text');
-      const statusDot = document.getElementById('status-dot');
       if (statusText) statusText.textContent = 'Brak danych lokalnych';
-      if (statusDot) statusDot.className = 'dot dot-err';
     }
   }
 
@@ -247,45 +266,72 @@ class PaczkoMapaApp {
     toast.textContent = message;
     toast.classList.toggle('is-error', isError);
     toast.classList.remove('hidden');
+    announce(message);
     this.toastTimer = window.setTimeout(() => {
       toast.classList.add('hidden');
     }, 3600);
   }
 
   private handleLocateState(state: LocateState, message?: string): void {
-    if (state === 'found' && this.mobileQuery.matches) {
-      this.setSidebarOpen(false);
+    if (state === 'locating') announce('Ustalanie lokalizacji…');
+    if (state === 'found') announce('Pokazano Twoją lokalizację na mapie.');
+    if (state === 'found' && this.mobileQuery.matches && this.isDrawerOpen()) {
+      this.setSidebarOpen(false, { restoreFocus: false });
+      this.map.focusMap();
     }
     if (state === 'error' && message) {
       this.showToast(message, true);
     }
   }
 
+  private isDrawerOpen(): boolean {
+    return document.getElementById('sidebar')?.classList.contains('open') ?? false;
+  }
+
+  private applyDrawerModality(open: boolean): void {
+    const sidebar = document.getElementById('sidebar');
+    if (!sidebar) return;
+    const mobile = this.mobileQuery.matches;
+    const modal = mobile && open;
+
+    sidebar.inert = mobile && !open;
+    document.getElementById('sidebar-backdrop')?.classList.toggle('hidden', !modal);
+    document.getElementById('btn-sidebar-toggle')?.setAttribute('aria-expanded', modal ? 'true' : 'false');
+    document.querySelectorAll<HTMLElement>('.map-stage, .skip-link').forEach((el) => {
+      el.inert = modal;
+    });
+    if (modal) {
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+    } else {
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+    }
+  }
+
   private syncDrawerResponsiveState(): void {
-    const sidebar = document.getElementById('sidebar') as (HTMLElement & { inert: boolean }) | null;
-    const backdrop = document.getElementById('sidebar-backdrop');
+    const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
 
     if (!this.mobileQuery.matches) {
       sidebar.classList.remove('open');
-      sidebar.inert = false;
-      backdrop?.classList.add('hidden');
-      document.getElementById('btn-sidebar-toggle')?.setAttribute('aria-expanded', 'false');
-    } else {
-      const isOpen = sidebar.classList.contains('open');
-      sidebar.inert = !isOpen;
-      backdrop?.classList.toggle('hidden', !isOpen);
+      this.lastDrawerOpener = null;
+    }
+    const hadFocus = sidebar.contains(document.activeElement);
+    const isOpen = sidebar.classList.contains('open');
+    this.applyDrawerModality(isOpen);
+    if (this.mobileQuery.matches && !isOpen && hadFocus) {
+      document.getElementById('btn-sidebar-toggle')?.focus();
     }
   }
 
   private setSidebarOpen(
     open: boolean,
-    options: { focusTarget?: 'search' | 'close'; opener?: HTMLElement | null } = {},
+    options: { focusTarget?: 'search' | 'close'; opener?: HTMLElement | null; restoreFocus?: boolean } = {},
   ): void {
-    const sidebar = document.getElementById('sidebar') as (HTMLElement & { inert: boolean }) | null;
-    const backdrop = document.getElementById('sidebar-backdrop');
-    const toggle = document.getElementById('btn-sidebar-toggle');
+    const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
+    const wasOpen = this.isDrawerOpen();
 
     if (!open) {
       this.cancelSearchWork();
@@ -295,9 +341,7 @@ class PaczkoMapaApp {
     }
 
     sidebar.classList.toggle('open', open);
-    sidebar.inert = this.mobileQuery.matches ? !open : false;
-    backdrop?.classList.toggle('hidden', !open || !this.mobileQuery.matches);
-    toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    this.applyDrawerModality(open);
 
     if (open && this.mobileQuery.matches) {
       window.setTimeout(() => {
@@ -307,8 +351,10 @@ class PaczkoMapaApp {
           document.getElementById('btn-sidebar-close')?.focus();
         }
       }, 60);
-    } else if (!open && this.mobileQuery.matches && this.lastDrawerOpener) {
-      this.lastDrawerOpener.focus();
+    } else if (!open && wasOpen && this.mobileQuery.matches) {
+      if (options.restoreFocus !== false) {
+        (this.lastDrawerOpener ?? document.getElementById('btn-sidebar-toggle'))?.focus();
+      }
       this.lastDrawerOpener = null;
     }
 
@@ -319,6 +365,7 @@ class PaczkoMapaApp {
     let activeFilterCount = 0;
     if (this.typeFilter !== 'all') activeFilterCount++;
     if (this.only247) activeFilterCount++;
+    if (this.onlyOpenNow) activeFilterCount++;
     if (this.activeCarriers.size < CARRIER_ORDER.length) activeFilterCount++;
 
     const badge = document.getElementById('filter-badge');
@@ -326,6 +373,14 @@ class PaczkoMapaApp {
       badge.textContent = String(activeFilterCount);
       badge.classList.toggle('hidden', activeFilterCount === 0);
     }
+    document
+      .getElementById('btn-sidebar-toggle')
+      ?.setAttribute(
+        'aria-label',
+        activeFilterCount === 0
+          ? 'Filtry'
+          : `Filtry ${activeFilterCount} ${pluralizePl(activeFilterCount, 'aktywny', 'aktywne', 'aktywnych')}`,
+      );
 
     document.getElementById('btn-reset-filters')?.classList.toggle('hidden', activeFilterCount === 0);
 
@@ -344,26 +399,26 @@ class PaczkoMapaApp {
 
   private updateFreshnessBar(): void {
     const statusText = document.getElementById('status-text');
-    const statusDot = document.getElementById('status-dot');
-    if (!this.globalMeta || !statusText || !statusDot) return;
+    if (!this.globalMeta || !statusText) return;
 
     const last = this.globalMeta.last_scan_at;
-    statusText.textContent = last ? `Dane: ${formatRelativeTime(last)}` : 'Brak wykonanych skanów';
-
-    if (!last) {
-      statusDot.className = 'dot dot-warn';
-      return;
-    }
-    const ageHours = (Date.now() - new Date(last).getTime()) / 3_600_000;
-    const anyError = CARRIER_ORDER.some((c) => this.globalMeta?.carriers[c].last_status === 'error');
-    if (ageHours > 72 || anyError) statusDot.className = 'dot dot-warn';
-    else statusDot.className = 'dot dot-ok';
+    statusText.textContent = last
+      ? `Ostatnia aktualizacja: ${formatRelativeTime(last)}`
+      : 'Brak wykonanych skanów';
   }
 
   private renderCarrierList(): void {
     const container = document.getElementById('carrier-list');
     if (!container) return;
-    container.innerHTML = CARRIER_ORDER.map((id) => {
+    const total = CARRIER_ORDER.reduce((sum, id) => sum + (this.globalMeta?.carriers[id].total_active ?? 0), 0);
+    const allRow = `
+      <label class="carrier-item">
+        <input type="checkbox" id="toggle-all-carriers" />
+        <span class="carrier-name">Razem<span class="sr-only">, wszyscy przewoźnicy</span></span>
+        <span class="carrier-count">${formatInt(total)}<span class="sr-only"> ${pluralizePl(total, 'punkt', 'punkty', 'punktów')}</span></span>
+      </label>
+    `;
+    container.innerHTML = allRow + CARRIER_ORDER.map((id) => {
       const meta = CARRIER_META[id];
       const count = this.globalMeta?.carriers[id].total_active ?? 0;
       const checked = this.activeCarriers.has(id);
@@ -372,7 +427,7 @@ class PaczkoMapaApp {
           <input type="checkbox" data-carrier="${id}" ${checked ? 'checked' : ''} />
           ${renderCarrierBadgeSvg(id)}
           <span class="carrier-name">${escapeHtml(meta.name)}</span>
-          <span class="carrier-count">${formatInt(count)}</span>
+          <span class="carrier-count">${formatInt(count)}<span class="sr-only"> ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}</span></span>
         </label>
       `;
     }).join('');
@@ -383,16 +438,62 @@ class PaczkoMapaApp {
         if (input.checked) this.activeCarriers.add(id);
         else this.activeCarriers.delete(id);
         input.closest('.carrier-item')?.classList.toggle('active', input.checked);
+        this.syncAllCarriersToggle();
         this.applyFilters();
       });
     });
+
+    document.getElementById('toggle-all-carriers')?.addEventListener('change', () => {
+      const selectAll = this.activeCarriers.size < CARRIER_ORDER.length;
+      this.activeCarriers = new Set(selectAll ? CARRIER_ORDER : []);
+      this.renderCarrierList();
+      document.getElementById('toggle-all-carriers')?.focus();
+      this.applyFilters();
+    });
+    this.syncAllCarriersToggle();
+  }
+
+  private syncAllCarriersToggle(): void {
+    const input = document.getElementById('toggle-all-carriers') as HTMLInputElement | null;
+    if (!input) return;
+    const selected = this.activeCarriers.size;
+    input.checked = selected === CARRIER_ORDER.length;
+    input.indeterminate = selected > 0 && selected < CARRIER_ORDER.length;
+    input.closest('.carrier-item')?.classList.toggle('active', selected > 0);
   }
 
   private isRecordVisibleUnderFilters(rec: PointRecord): boolean {
     if (!this.activeCarriers.has(rec.carrier)) return false;
     if (this.typeFilter !== 'all' && rec.type !== this.typeFilter) return false;
     if (this.only247 && !rec.is247) return false;
+    if (this.onlyOpenNow && !this.isOpenNow(rec)) return false;
     return true;
+  }
+
+  private isOpenNow(rec: PointRecord): boolean {
+    if (rec.is247) return true;
+    if (!rec.hours) return false;
+    let open = this.openByHours.get(rec.hours);
+    if (open === undefined) {
+      open = summarizeOpeningHours(rec.hours, false)?.status === 'open';
+      this.openByHours.set(rec.hours, open);
+    }
+    return open;
+  }
+
+  private refreshOpenNow(): void {
+    if (!this.onlyOpenNow) return;
+    const previous = this.openByHours;
+    this.openByHours = new Map();
+    let changed = false;
+    for (const [hours, wasOpen] of previous) {
+      const open = summarizeOpeningHours(hours, false)?.status === 'open';
+      this.openByHours.set(hours, open);
+      if (open !== wasOpen) changed = true;
+    }
+    if (!changed) return;
+    this.lastFilterKey = '';
+    this.applyFilters();
   }
 
   private getFilteredRecords(): PointRecord[] {
@@ -401,16 +502,19 @@ class PaczkoMapaApp {
 
   private applyFilters(): void {
     const carrierKey = CARRIER_ORDER.filter((id) => this.activeCarriers.has(id)).join(',');
-    const filterKey = `${this.allRecords.length}|${carrierKey}|${this.typeFilter}|${this.only247 ? 1 : 0}`;
+    const filterKey = `${this.allRecords.length}|${carrierKey}|${this.typeFilter}|${this.only247 ? 1 : 0}|${this.onlyOpenNow ? 1 : 0}`;
     if (filterKey === this.lastFilterKey) return;
     this.lastFilterKey = filterKey;
 
     const filtered = this.getFilteredRecords();
-    const el = document.getElementById('filtered-total');
-    const labelEl = document.getElementById('filtered-label');
-    if (el) el.textContent = formatInt(filtered.length);
-    if (labelEl) labelEl.textContent = pluralizePl(filtered.length, 'punkt', 'punkty', 'punktów');
     this.updateFilterIndicators(filtered.length);
+    if (this.dataLoaded) {
+      announce(
+        filtered.length === 0
+          ? 'Brak punktów dla wybranych filtrów.'
+          : `${formatInt(filtered.length)} ${pluralizePl(filtered.length, 'punkt pasuje', 'punkty pasują', 'punktów pasuje')} do filtrów.`,
+      );
+    }
 
     if (this.selectedPointRecord && !this.isRecordVisibleUnderFilters(this.selectedPointRecord)) {
       this.closePointCard();
@@ -434,6 +538,9 @@ class PaczkoMapaApp {
     this.only247 = false;
     const toggle247 = document.getElementById('toggle-247') as HTMLInputElement | null;
     if (toggle247) toggle247.checked = false;
+    this.onlyOpenNow = false;
+    const toggleOpen = document.getElementById('toggle-open-now') as HTMLInputElement | null;
+    if (toggleOpen) toggleOpen.checked = false;
     this.renderCarrierList();
     this.applyFilters();
   }
@@ -482,9 +589,21 @@ class PaczkoMapaApp {
 
   private closePointCard(): void {
     this.activePointRequestId++;
+    const card = document.getElementById('point-card');
+    const pointId = this.selectedPointRecord?.id ?? null;
+    const restoreFocus = Boolean(card && card.contains(document.activeElement));
+    const opener = this.cardOpener;
     this.selectedPointRecord = null;
-    document.getElementById('point-card')?.classList.add('hidden');
+    this.cardOpener = null;
+    card?.classList.add('hidden');
     this.map.setSelectedPoint(null);
+    if (!restoreFocus) return;
+    if (opener?.isConnected && !opener.closest('[inert], .hidden') && opener !== document.body) {
+      opener.focus({ preventScroll: true });
+      if (document.activeElement === opener) return;
+    }
+    if (pointId && this.map.focusPoint(pointId)) return;
+    this.map.focusMap();
   }
 
   private keepCardPointVisible(rec: PointRecord): void {
@@ -504,6 +623,10 @@ class PaczkoMapaApp {
     if (!card || !body) return;
 
     const requestId = ++this.activePointRequestId;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && !card.contains(active)) {
+      this.cardOpener = active.classList.contains('leaflet-marker-icon') ? null : active;
+    }
     this.selectedPointRecord = rec;
     card.scrollTop = 0;
     card.classList.remove('hidden');
@@ -514,12 +637,13 @@ class PaczkoMapaApp {
       <div class="point-head">
         ${renderCarrierBadgeSvg(rec.carrier)}
         <span class="carrier-label">${escapeHtml(meta.short)}</span>
-        <span class="type-badge">${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</span>
         ${rec.is247 ? '<span class="type-badge badge-247">24/7</span>' : ''}
       </div>
-      <h3 id="point-card-title">${escapeHtml(rec.name)}</h3>
+      <h3 id="point-card-title" aria-level="2">${escapeHtml(rec.name)}</h3>
+      <div class="point-row"><strong>Typ:</strong> ${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</div>
       <div class="muted small">Wczytywanie szczegółów…</div>
     `;
+    card.focus({ preventScroll: true });
     this.keepCardPointVisible(rec);
 
     const { detail, failed } = await this.fetchDetail(rec);
@@ -535,7 +659,6 @@ class PaczkoMapaApp {
     const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${rec.lat},${rec.lon}`;
     const aUrl = `https://maps.apple.com/?ll=${rec.lat},${rec.lon}&q=${encodeURIComponent(rec.name)}`;
     const oUrl = `https://www.openstreetmap.org/?mlat=${rec.lat}&mlon=${rec.lon}#map=18/${rec.lat}/${rec.lon}`;
-    const lastScanShort = formatDateShort(detail?.last_scanned_at ?? null);
     const pointName = detail?.name ?? rec.name;
 
     const partnerNorm = detail?.partner ? normalizeSearchText(detail.partner) : '';
@@ -548,8 +671,11 @@ class PaczkoMapaApp {
     const hours = summarizeOpeningHours(detail?.opening_hours, Boolean(detail?.is_24_7 || rec.is247));
     let hoursHtml = '';
     if (hours) {
+      const alwaysOpen = hours.todaySummary === 'Czynne 24/7';
+      const summaryText =
+        hours.status === 'closed' ? hours.todaySummary.replace(': nieczynne', '') : hours.todaySummary;
       const statusPill =
-        hours.status === 'open'
+        hours.status === 'open' && !alwaysOpen
           ? '<span class="hours-pill hours-open">Otwarte</span>'
           : hours.status === 'closed'
             ? '<span class="hours-pill hours-closed">Nieczynne</span>'
@@ -568,14 +694,14 @@ class PaczkoMapaApp {
         hoursHtml = `
           <details class="hours-details">
             <summary>
-              <span class="hours-summary-text">${escapeHtml(hours.todaySummary)}</span>
+              <span class="hours-summary-text">${escapeHtml(summaryText)}</span>
               ${statusPill}
             </summary>
             <div class="hours-body">${scheduleBody}${noticesHtml}</div>
           </details>
         `;
       } else {
-        hoursHtml = `<div class="point-row hours-inline"><span>${escapeHtml(hours.todaySummary)}</span>${statusPill}</div>`;
+        hoursHtml = `<div class="point-row hours-inline"><span>${escapeHtml(summaryText)}</span>${statusPill}</div>`;
       }
     }
 
@@ -590,22 +716,21 @@ class PaczkoMapaApp {
     };
     const osmFields = [...new Set((detail?.osm?.fields ?? []).map((f) => osmLabels[f] ?? f))];
     const osmHtml = detail?.osm
-      ? `<div class="muted small point-row">Uzupełnione z <a href="https://www.openstreetmap.org/${escapeHtml(detail.osm.id)}" target="_blank" rel="noopener">OpenStreetMap</a>: ${escapeHtml(osmFields.join(', '))}</div>`
+      ? `<div class="muted small point-row">Uzupełnione z <a href="https://www.openstreetmap.org/${escapeHtml(detail.osm.id)}" target="_blank" rel="noopener">OpenStreetMap${NEW_TAB_NOTE}</a>: ${escapeHtml(osmFields.join(', '))}</div>`
       : '';
 
     body.innerHTML = `
       <div class="point-head">
         ${renderCarrierBadgeSvg(rec.carrier)}
         <span class="carrier-label">${escapeHtml(meta.name)}</span>
-        <span class="type-badge">${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</span>
-        ${detail?.wheelchair_accessible ? '<span class="type-badge">Dostępny</span>' : ''}
+        ${detail?.wheelchair_accessible ? '<span class="type-badge">Dostępny dla wózków</span>' : ''}
       </div>
-      <h3 id="point-card-title">${escapeHtml(pointName)}</h3>
-      <div class="point-code">
-        Kod:
-        <button id="btn-copy-code" class="code-copy-btn" type="button" title="Kopiuj kod punktu">
-          <code>${escapeHtml(rec.external_id)}</code>
-        </button>
+      <h3 id="point-card-title" aria-level="2">${escapeHtml(pointName)}</h3>
+      <div class="point-row"><strong>Typ:</strong> ${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</div>
+      <div class="point-row point-code">
+        <strong>Kod:</strong>
+        <span>${escapeHtml(rec.external_id)}</span>
+        <button id="btn-copy-code" class="code-copy-btn" type="button" aria-label="Kopiuj kod punktu ${escapeHtml(rec.external_id)}"><span id="copy-code-label">Kopiuj</span>${ICON_COPY}</button>
       </div>
       ${fullAddr ? `<div class="point-row"><strong>Adres:</strong> ${escapeHtml(fullAddr)}</div>` : ''}
       ${showPartner ? `<div class="point-row"><strong>Partner:</strong> ${escapeHtml(detail!.partner!)}</div>` : ''}
@@ -614,10 +739,21 @@ class PaczkoMapaApp {
       ${osmHtml}
       ${failed ? '<div class="muted small point-row">Nie udało się pobrać pełnych szczegółów punktu.</div>' : ''}
 
+      <div class="point-actions">
+        <a class="btn btn-primary point-nav-btn" href="${navUrl}" target="_blank" rel="noopener">
+          ${ICON_NAV}
+          <span>Nawiguj</span>${NEW_TAB_NOTE}
+        </a>
+        <div class="point-secondary-links">
+          <a class="btn btn-sm btn-outline" href="${aUrl}" target="_blank" rel="noopener">Apple Maps${NEW_TAB_NOTE}</a>
+          <a class="btn btn-sm btn-outline" href="${oUrl}" target="_blank" rel="noopener">OSM${NEW_TAB_NOTE}</a>
+          <button id="btn-copy-coords" class="btn btn-sm btn-ghost" type="button">Kopiuj GPS</button>
+        </div>
+      </div>
+
       <details class="freshness-details">
         <summary>
-          <span>Aktualność danych</span>
-          <span class="muted">skan: ${escapeHtml(lastScanShort)}</span>
+          <span>Historia zmian</span>
         </summary>
         <div class="freshness-rows">
           <div><span>Dodano:</span> <strong>${escapeHtml(formatDateTime(detail?.created_at ?? null))}</strong></div>
@@ -625,18 +761,6 @@ class PaczkoMapaApp {
           <div><span>Ostatni skan:</span> <strong>${escapeHtml(formatDateTime(detail?.last_scanned_at ?? null))}</strong></div>
         </div>
       </details>
-
-      <div class="point-actions">
-        <a class="btn btn-primary point-nav-btn" href="${navUrl}" target="_blank" rel="noopener">
-          ${ICON_NAV}
-          <span>Nawiguj</span>
-        </a>
-        <div class="point-secondary-links">
-          <a class="btn btn-sm btn-outline" href="${aUrl}" target="_blank" rel="noopener">Apple Maps</a>
-          <a class="btn btn-sm btn-outline" href="${oUrl}" target="_blank" rel="noopener">OSM</a>
-          <button id="btn-copy-coords" class="btn btn-sm btn-ghost" type="button">Kopiuj GPS</button>
-        </div>
-      </div>
     `;
 
     card.scrollTop = 0;
@@ -644,13 +768,16 @@ class PaczkoMapaApp {
 
     body.querySelectorAll('details').forEach((det) => {
       det.addEventListener('toggle', () => {
-        window.requestAnimationFrame(() => this.keepCardPointVisible(rec));
+        window.requestAnimationFrame(() => {
+          if (det.open) det.scrollIntoView({ block: 'nearest' });
+          this.keepCardPointVisible(rec);
+        });
       });
     });
 
-    document.getElementById('btn-copy-code')?.addEventListener('click', (e) => {
-      const codeEl = (e.currentTarget as HTMLButtonElement).querySelector('code');
-      if (codeEl) copyText(rec.external_id, codeEl, 'Skopiowano!', rec.external_id);
+    document.getElementById('btn-copy-code')?.addEventListener('click', () => {
+      const labelEl = document.getElementById('copy-code-label');
+      if (labelEl) copyText(rec.external_id, labelEl, 'Skopiowano!', 'Kopiuj');
     });
 
     document.getElementById('btn-copy-coords')?.addEventListener('click', (e) => {
@@ -675,7 +802,7 @@ class PaczkoMapaApp {
             : '<span class="pill-warn">Nigdy</span>';
       return `
         <tr>
-          <td><span class="table-carrier">${renderCarrierBadgeSvg(id)} <strong>${escapeHtml(meta.name)}</strong></span></td>
+          <th scope="row" style="${ROW_HEADER_STYLE}"><span class="table-carrier">${renderCarrierBadgeSvg(id)} <strong>${escapeHtml(meta.name)}</strong></span></th>
           <td>${statusBadge}</td>
           <td class="num">${formatInt(m.total_active)}</td>
           <td class="num">${formatInt(m.lockers_active)}</td>
@@ -716,8 +843,9 @@ class PaczkoMapaApp {
         (${formatInt(this.globalMeta.total_lockers_active)} ${pluralizePl(this.globalMeta.total_lockers_active, 'automat', 'automaty', 'automatów')}, ${formatInt(this.globalMeta.total_pudo_active)} ${pluralizePl(this.globalMeta.total_pudo_active, 'punkt', 'punkty', 'punktów')}).
       </p>
       <div class="status-cards-mobile">${mobileCards}</div>
-      <div class="table-scroll status-table-desktop">
+      <div class="table-scroll status-table-desktop" tabindex="0" role="region" aria-label="Tabela statusu źródeł">
         <table class="data-table">
+          <caption class="sr-only">Status skanowania i liczba punktów według przewoźnika</caption>
           <thead>
             <tr>
               <th scope="col">Przewoźnik</th>
@@ -735,7 +863,7 @@ class PaczkoMapaApp {
         Uwaga: <strong>Allegro One Box</strong> nie jest obecnie pobierany ze względu na bramkę antybotową DataDome (HTTP 403). PaczkoMapa nie obchodzi zabezpieczeń antybotowych ani CAPTCHA.
       </p>
     `;
-    if (!dialog.open) dialog.showModal();
+    this.showDialog(dialog);
   }
 
   private openExportsModal(): void {
@@ -782,7 +910,7 @@ class PaczkoMapaApp {
         const meta = CARRIER_META[entry.carrier];
         return `
           <tr>
-            <td><span class="table-carrier">${renderCarrierBadgeSvg(entry.carrier)} <strong>${escapeHtml(meta.name)}</strong></span></td>
+            <th scope="row" style="${ROW_HEADER_STYLE}"><span class="table-carrier">${renderCarrierBadgeSvg(entry.carrier)} <strong>${escapeHtml(meta.name)}</strong></span></th>
             <td class="num">${formatInt(entry.lockers_count)}</td>
             <td class="export-links-cell">${buildPrebuiltLinks(entry).join(' · ')}</td>
             <td class="small muted">${buildKmzNote(entry)}</td>
@@ -838,7 +966,7 @@ class PaczkoMapaApp {
         <div>
           <h4>Google My Maps</h4>
           <ol class="small">
-            <li>Wejdź na <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">google.com/maps/d</a> → <em>Utwórz nową mapę</em>.</li>
+            <li>Wejdź na <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">google.com/maps/d${NEW_TAB_NOTE}</a> → <em>Utwórz nową mapę</em>.</li>
             <li>Kliknij <em>Importuj</em> na warstwie i wgraj pobrany plik <code>.kmz</code> (limit: 2\u00A0000 pkt / warstwę, 10 warstw / mapę).</li>
             <li>Lista pojawi się również w aplikacji Google Maps w zakładce <em>Zapisane → Mapy</em>.</li>
           </ol>
@@ -867,8 +995,9 @@ class PaczkoMapaApp {
           ? `
         <h3>2. Gotowe paczki ogólnopolskie</h3>
         <div class="exports-cards-mobile">${prebuiltCards}</div>
-        <div class="table-scroll exports-table-desktop">
+        <div class="table-scroll exports-table-desktop" tabindex="0" role="region" aria-label="Tabela paczek do pobrania">
           <table class="data-table">
+            <caption class="sr-only">Gotowe paczki ogólnopolskie według przewoźnika</caption>
             <thead>
               <tr><th scope="col">Przewoźnik</th><th scope="col" class="num">Automaty</th><th scope="col">Pobierz</th><th scope="col">Google My Maps</th></tr>
             </thead>
@@ -917,7 +1046,14 @@ class PaczkoMapaApp {
       });
     }
 
-    if (!dialog.open) dialog.showModal();
+    this.showDialog(dialog);
+  }
+
+  private showDialog(dialog: HTMLDialogElement): void {
+    if (dialog.open) return;
+    const trigger = dialog.id === 'modal-status' ? 'btn-status' : 'btn-exports';
+    this.dialogOpener = document.getElementById(trigger);
+    dialog.showModal();
   }
 
   private updateSearchClearVisibility(value: string): void {
@@ -936,6 +1072,7 @@ class PaczkoMapaApp {
     el.textContent = message;
     el.classList.toggle('is-error', isError);
     el.classList.remove('hidden');
+    announce(message);
   }
 
   private hideSearchResults(): void {
@@ -955,14 +1092,19 @@ class PaczkoMapaApp {
     }
   }
 
+  private closeDrawerToMap(): void {
+    if (!this.mobileQuery.matches || !this.isDrawerOpen()) return;
+    this.setSidebarOpen(false, { restoreFocus: false });
+    this.map.focusMap();
+  }
+
   private selectCityFromSearch(city: CityIndexEntry): void {
     this.cancelSearchWork();
     this.hideSearchResults();
     this.setSearchStatus('');
     this.map.fitBBox(city.bbox, 14);
-    if (this.mobileQuery.matches) {
-      this.setSidebarOpen(false);
-    }
+    announce(`Mapa pokazuje: ${city.city}.`);
+    this.closeDrawerToMap();
   }
 
   private selectPointFromSearch(rec: PointRecord): void {
@@ -983,6 +1125,12 @@ class PaczkoMapaApp {
       if (t) t.checked = false;
       restoredReasons.push('24/7');
     }
+    if (this.onlyOpenNow && !this.isOpenNow(rec)) {
+      this.onlyOpenNow = false;
+      const t = document.getElementById('toggle-open-now') as HTMLInputElement | null;
+      if (t) t.checked = false;
+      restoredReasons.push('czynne teraz');
+    }
     if (restoredReasons.length > 0) {
       this.applyFilters();
       this.showToast(`Dostosowano filtry (${restoredReasons.join(', ')}), aby pokazać punkt.`);
@@ -991,10 +1139,8 @@ class PaczkoMapaApp {
     this.hideSearchResults();
     this.setSearchStatus('');
     this.map.flyToPoint(rec.lat, rec.lon, 17);
+    this.closeDrawerToMap();
     void this.openPointCard(rec);
-    if (this.mobileQuery.matches) {
-      this.setSidebarOpen(false);
-    }
   }
 
   private renderSearchOptions(
@@ -1033,6 +1179,7 @@ class PaczkoMapaApp {
         <button type="button" id="search-opt-${optIdx}" class="search-hit" role="option" aria-selected="false" tabindex="-1" data-hit="${i}">
           ${renderCarrierBadgeSvg(r.carrier)}
           <span class="hit-main">
+            <span class="sr-only">${escapeHtml(CARRIER_META[r.carrier].short)}</span>
             <strong>${escapeHtml(r.name)}</strong>
             <span class="muted small">${escapeHtml(sub + inactiveNote)}</span>
           </span>
@@ -1053,11 +1200,9 @@ class PaczkoMapaApp {
           </button>
         `);
       } else {
-        resultsEl.innerHTML =
-          '<div class="muted small search-empty">Brak dopasowań wśród punktów. Wpisz pełniejszy kod, miasto lub adres.</div>';
-        resultsEl.classList.remove('hidden');
-        input.setAttribute('aria-expanded', 'true');
-        input.removeAttribute('aria-activedescendant');
+        resultsEl.innerHTML = '';
+        this.hideSearchResults();
+        this.setSearchStatus('Brak dopasowań wśród punktów. Wpisz pełniejszy kod, miasto lub adres.');
         return;
       }
     }
@@ -1066,6 +1211,12 @@ class PaczkoMapaApp {
     resultsEl.classList.remove('hidden');
     input.setAttribute('aria-expanded', 'true');
     input.removeAttribute('aria-activedescendant');
+    const count = cities.length + hits.length;
+    announce(
+      count === 0
+        ? 'Brak punktów o tej nazwie. Dostępne wyszukanie adresu.'
+        : `${count} ${pluralizePl(count, 'wynik', 'wyniki', 'wyników')} wyszukiwania. Użyj strzałek w górę i w dół.`,
+    );
 
     resultsEl.querySelectorAll<HTMLButtonElement>('[data-city-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1103,12 +1254,12 @@ class PaczkoMapaApp {
     `;
     resultsEl.classList.remove('hidden');
     input.setAttribute('aria-expanded', 'true');
+    input.removeAttribute('aria-activedescendant');
+    announce(`Znaleziono adres: ${place.displayName}.`);
     resultsEl.querySelector<HTMLButtonElement>('[data-address-hit]')?.addEventListener('click', () => {
       this.map.showSearchLocation(place);
       this.hideSearchResults();
-      if (this.mobileQuery.matches) {
-        this.setSidebarOpen(false);
-      }
+      this.closeDrawerToMap();
     });
   }
 
@@ -1174,9 +1325,7 @@ class PaczkoMapaApp {
         this.renderGeocodedResult(cached);
         this.setSearchStatus('');
         nomBtn?.classList.add('hidden');
-        if (options.closeDrawerOnSuccess && this.mobileQuery.matches) {
-          this.setSidebarOpen(false);
-        }
+        if (options.closeDrawerOnSuccess) this.closeDrawerToMap();
       } else {
         this.setSearchStatus(`Nie znaleziono adresu „${trimmed}” w Polsce.`, true);
       }
@@ -1222,9 +1371,7 @@ class PaczkoMapaApp {
         this.renderGeocodedResult(place);
         this.setSearchStatus('');
         nomBtn?.classList.add('hidden');
-        if (options.closeDrawerOnSuccess && this.mobileQuery.matches) {
-          this.setSidebarOpen(false);
-        }
+        if (options.closeDrawerOnSuccess) this.closeDrawerToMap();
       } else if (options.fallbackPoint) {
         this.selectPointFromSearch(options.fallbackPoint);
       } else {
@@ -1314,6 +1461,19 @@ class PaczkoMapaApp {
     document.getElementById('btn-empty-reset')?.addEventListener('click', () => this.resetFiltersOnly());
     document.getElementById('btn-drawer-apply')?.addEventListener('click', () => this.setSidebarOpen(false));
 
+    document.getElementById('skip-search')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (this.mobileQuery.matches) {
+        this.setSidebarOpen(true, { focusTarget: 'search', opener: document.getElementById('btn-mobile-search') });
+      } else {
+        document.getElementById('search-input')?.focus();
+      }
+    });
+    document.getElementById('skip-map')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.map.focusMap();
+    });
+
     document.getElementById('btn-sidebar-toggle')?.addEventListener('click', (e) => {
       const isOpen = document.getElementById('sidebar')?.classList.contains('open') ?? false;
       this.setSidebarOpen(!isOpen, { opener: e.currentTarget as HTMLElement });
@@ -1339,6 +1499,10 @@ class PaczkoMapaApp {
       });
     });
     document.querySelectorAll<HTMLDialogElement>('dialog.modal-dialog').forEach((dialog) => {
+      dialog.addEventListener('close', () => {
+        this.dialogOpener?.focus();
+        this.dialogOpener = null;
+      });
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
       });
@@ -1354,7 +1518,25 @@ class PaczkoMapaApp {
       this.searchTimer = window.setTimeout(() => this.handleSearch(value), 160);
     });
 
+    document.getElementById('search-section')?.addEventListener('focusout', (e) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && !(e.currentTarget as HTMLElement).contains(next)) this.hideSearchResults();
+    });
+
     searchInput?.addEventListener('keydown', (e) => {
+      const listHidden = document.getElementById('search-results')?.classList.contains('hidden') ?? true;
+      if (e.key === 'Escape' && !listHidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.cancelSearchWork();
+        this.hideSearchResults();
+        return;
+      }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && listHidden) {
+        e.preventDefault();
+        this.handleSearch(searchInput.value);
+        return;
+      }
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         this.moveSearchSelection(1);
@@ -1440,25 +1622,26 @@ class PaczkoMapaApp {
       });
     });
 
+    document.getElementById('toggle-open-now')?.addEventListener('change', (e) => {
+      this.onlyOpenNow = (e.target as HTMLInputElement).checked;
+      this.openByHours.clear();
+      this.applyFilters();
+    });
+    window.setInterval(() => this.refreshOpenNow(), 60_000);
+
     document.getElementById('toggle-247')?.addEventListener('change', (e) => {
       this.only247 = (e.target as HTMLInputElement).checked;
       this.applyFilters();
     });
 
-    document.getElementById('btn-carriers-all')?.addEventListener('click', () => {
-      this.activeCarriers = new Set(CARRIER_ORDER);
-      this.renderCarrierList();
-      this.applyFilters();
-    });
-    document.getElementById('btn-carriers-none')?.addEventListener('click', () => {
-      this.activeCarriers.clear();
-      this.renderCarrierList();
-      this.applyFilters();
-    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (document.querySelector('dialog[open]')) return;
+      if (this.mobileQuery.matches && this.isDrawerOpen()) {
+        this.setSidebarOpen(false);
+        return;
+      }
       const pointCard = document.getElementById('point-card');
       if (pointCard && !pointCard.classList.contains('hidden')) {
         this.closePointCard();
@@ -1468,10 +1651,6 @@ class PaczkoMapaApp {
       if (searchResults && !searchResults.classList.contains('hidden')) {
         this.cancelSearchWork();
         this.hideSearchResults();
-        return;
-      }
-      if (document.getElementById('sidebar')?.classList.contains('open')) {
-        this.setSidebarOpen(false);
       }
     });
 

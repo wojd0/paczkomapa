@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFCF7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#201813" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>PaczkoMapa — wszystkie paczkomaty i punkty odbioru w Polsce</title>
     <meta
@@ -13,99 +15,54 @@
   </head>
   <body>
     <div class="app-shell">
-      <header class="topbar">
-        <button
-          id="btn-brand-reset"
-          class="brand"
-          type="button"
-          title="Resetuj widok mapy, wyszukiwanie i filtry"
-          aria-label="Resetuj widok mapy, wyszukiwanie i filtry"
-        >
-          <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="pm-logo-pin" x1="6" y1="2" x2="30" y2="33" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#FBBF24" />
-                <stop offset="1" stop-color="#F59E0B" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M18 2.2C10.5 2.2 4.4 8.2 4.4 15.6C4.4 24.4 15.1 32.6 17.1 34.1C17.6 34.5 18.4 34.5 18.9 34.1C20.9 32.6 31.6 24.4 31.6 15.6C31.6 8.2 25.5 2.2 18 2.2Z"
-              fill="url(#pm-logo-pin)"
-              stroke="#0F172A"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-            <path d="M18 8.3L25.6 12.2V19.9L18 23.8L10.4 19.9V12.2L18 8.3Z" fill="#0F172A" />
-            <path d="M18 8.3L25.6 12.2L18 16.1L10.4 12.2L18 8.3Z" fill="#1E293B" />
-            <path d="M10.4 12.2L18 16.1V23.8L10.4 19.9V12.2Z" fill="#0F172A" />
-            <path d="M25.6 12.2L18 16.1V23.8L25.6 19.9V12.2Z" fill="#334155" />
-            <path
-              d="M14.2 10.25L21.8 14.15V17.1"
-              stroke="#F8FAFC"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path d="M18 16.1V23.8" stroke="#FBBF24" stroke-width="1.15" stroke-linecap="round" />
-          </svg>
-          <span class="brand-text">
-            <strong>PaczkoMapa</strong>
-            <span class="brand-sub">paczkomapa.wojciech-duda.com</span>
-          </span>
-        </button>
-
-        <div class="topbar-actions">
-          <button
-            id="btn-exports"
-            class="btn btn-outline btn-topbar btn-export-compact"
-            type="button"
-            title="Eksportuj punkty lub dodaj do map"
-            aria-label="Eksportuj punkty"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12" />
-              <path d="M7.5 10.5L12 15l4.5-4.5" />
-              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-            </svg>
-            <span class="btn-label-desktop">Eksport</span>
-          </button>
-          <button
-            id="btn-mobile-search"
-            class="btn btn-outline btn-topbar btn-icon-mobile mobile-only"
-            type="button"
-            title="Szukaj punktu lub adresu"
-            aria-label="Szukaj punktu lub adresu"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <line x1="16" y1="16" x2="21" y2="21" />
-            </svg>
-          </button>
-          <button
-            id="btn-sidebar-toggle"
-            class="btn btn-outline btn-topbar mobile-only"
-            type="button"
-            aria-expanded="false"
-            aria-controls="sidebar"
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <line x1="7" y1="12" x2="17" y2="12" />
-              <line x1="10" y1="17" x2="14" y2="17" />
-            </svg>
-            <span>Filtry</span>
-            <span id="filter-badge" class="filter-badge hidden"></span>
-          </button>
-        </div>
-      </header>
-
+      <a id="skip-search" class="skip-link" href="#search-input">Przejdź do wyszukiwarki</a>
+      <a id="skip-map" class="skip-link" href="#map">Przejdź do mapy</a>
       <main class="workspace">
+        <h1 class="sr-only">PaczkoMapa — mapa paczkomatów i punktów odbioru w Polsce</h1>
         <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
         <aside id="sidebar" class="sidebar" aria-label="Wyszukiwanie i filtry">
-          <div class="sidebar-mobile-head mobile-only">
-            <span class="sidebar-mobile-title">Szukaj i filtruj</span>
-            <button id="btn-sidebar-close" class="close-btn" type="button" aria-label="Zamknij panel filtrów">
+          <div class="sidebar-head">
+          <button
+            id="btn-brand-reset"
+            class="brand"
+            type="button"
+            title="Resetuj widok mapy, wyszukiwanie i filtry"
+          >
+            <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="pm-logo-pin" x1="6" y1="2" x2="30" y2="33" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#F59E5B" />
+                  <stop offset="1" stop-color="#E4722F" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M18 2.2C10.5 2.2 4.4 8.2 4.4 15.6C4.4 24.4 15.1 32.6 17.1 34.1C17.6 34.5 18.4 34.5 18.9 34.1C20.9 32.6 31.6 24.4 31.6 15.6C31.6 8.2 25.5 2.2 18 2.2Z"
+                fill="url(#pm-logo-pin)"
+                stroke="#2B1D14"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path d="M18 8.3L25.6 12.2V19.9L18 23.8L10.4 19.9V12.2L18 8.3Z" fill="#2B1D14" />
+              <path d="M18 8.3L25.6 12.2L18 16.1L10.4 12.2L18 8.3Z" fill="#3A2A1F" />
+              <path d="M10.4 12.2L18 16.1V23.8L10.4 19.9V12.2Z" fill="#2B1D14" />
+              <path d="M25.6 12.2L18 16.1V23.8L25.6 19.9V12.2Z" fill="#52392A" />
+              <path
+                d="M14.2 10.25L21.8 14.15V17.1"
+                stroke="#FFF8EF"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path d="M18 16.1V23.8" stroke="#F59E5B" stroke-width="1.15" stroke-linecap="round" />
+            </svg>
+            <span class="brand-text">
+              <strong>PaczkoMapa</strong>
+              <span class="brand-sub">paczkomapa.wojciech-duda.com</span>
+            </span>
+            <span class="sr-only">— resetuj widok mapy, wyszukiwanie i filtry</span>
+          </button>
+            <button id="btn-sidebar-close" class="close-btn mobile-only" type="button" aria-label="Zamknij panel filtrów">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <line x1="6" y1="6" x2="18" y2="18" />
                 <line x1="18" y1="6" x2="6" y2="18" />
@@ -114,7 +71,8 @@
           </div>
 
           <div class="sidebar-scroll">
-            <div class="panel-section">
+            <div class="panel-section" id="search-section">
+              <h2 class="section-label search-label"><label for="search-input">Wyszukaj</label></h2>
               <div class="search-input-box">
                 <input
                   id="search-input"
@@ -126,7 +84,6 @@
                   placeholder="Kod, miasto, ulica, adres…"
                   autocomplete="off"
                   enterkeyhint="search"
-                  aria-label="Szukaj punktu odbioru, miasta lub adresu"
                 />
                 <button
                   id="btn-search-clear"
@@ -142,12 +99,12 @@
                 </button>
               </div>
               <div id="search-results" class="search-results hidden" role="listbox" aria-label="Wyniki wyszukiwania"></div>
-              <div id="search-status" class="search-status hidden" role="status" aria-live="polite"></div>
+              <div id="search-status" class="search-status hidden"></div>
               <button id="btn-nominatim" class="link-btn hidden" type="button"></button>
             </div>
 
             <div class="panel-section">
-              <div class="section-label">Typ punktu</div>
+              <div class="section-label" role="heading" aria-level="2">Typ punktu</div>
               <div class="segmented" role="group" aria-label="Typ punktu">
                 <button type="button" class="seg-btn active" data-type="all" aria-pressed="true">Wszystkie</button>
                 <button type="button" class="seg-btn" data-type="locker" aria-pressed="false" id="seg-locker">Automaty</button>
@@ -157,42 +114,51 @@
                 <input id="toggle-247" type="checkbox" />
                 <span>Tylko czynne 24/7</span>
               </label>
+              <label class="toggle-row">
+                <input id="toggle-open-now" type="checkbox" />
+                <span>Tylko czynne teraz</span>
+              </label>
             </div>
 
-            <div class="panel-section">
-              <div class="section-head">
-                <span class="section-label">Przewoźnicy</span>
-                <span class="mini-links">
-                  <button id="btn-carriers-all" class="link-btn" type="button">Wszystkie</button>
-                  <span aria-hidden="true">·</span>
-                  <button id="btn-carriers-none" class="link-btn" type="button">Żadne</button>
-                </span>
-              </div>
-              <div id="carrier-list" class="carrier-list"></div>
+            <div class="panel-section carrier-section">
+              <span class="section-label" role="heading" aria-level="2">Przewoźnicy</span>
+              <div id="carrier-list" class="carrier-list" role="group" aria-label="Przewoźnicy"></div>
               <button id="btn-reset-filters" class="link-btn reset-filters-btn hidden" type="button">
                 Resetuj filtry
               </button>
             </div>
 
             <div class="panel-section stats-summary">
-              <div class="stats-line"><strong id="visible-count">0</strong> <span id="visible-label">punktów</span> w widoku</div>
-              <div class="muted small"><span id="filtered-total">0</span> <span id="filtered-label">punktów</span> pasuje do filtrów</div>
+              <h2 class="sr-only">Aktualność danych i eksport</h2>
               <button
                 id="btn-status"
                 class="status-inline-btn"
                 type="button"
                 title="Szczegóły aktualności danych"
               >
-                <span id="status-dot" class="dot dot-loading"></span>
                 <span id="status-text">Wczytywanie danych…</span>
                 <span class="status-chevron" aria-hidden="true">›</span>
               </button>
+            <button
+              id="btn-exports"
+              class="btn btn-outline export-btn"
+              type="button"
+              title="Eksportuj punkty lub dodaj do map"
+              aria-label="Eksport punktów"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" />
+                <path d="M7.5 10.5L12 15l4.5-4.5" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              <span>Eksport</span>
+            </button>
             </div>
 
             <footer class="sidebar-footer">
               <div>
-                Kod: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0</a> ·
-                Dane: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0</a>
+                Kod: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0<span class="sr-only"> (otwiera się w nowej karcie)</span></a> ·
+                Dane: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0<span class="sr-only"> (otwiera się w nowej karcie)</span></a>
               </div>
               <div class="muted">
                 Dane pochodzą z publicznych źródeł przewoźników, a brakujące szczegóły i korekty lokalizacji z OpenStreetMap i PRG (GUGiK). Mapa © OpenStreetMap contributors.
@@ -205,16 +171,45 @@
           </div>
         </aside>
 
-        <section class="map-stage">
-          <div id="map"></div>
+        <section class="map-stage" aria-label="Mapa">
+          <div class="map-actions mobile-only">
+            <button
+              id="btn-mobile-search"
+              class="btn btn-outline map-action"
+              type="button"
+              title="Szukaj punktu lub adresu"
+              aria-label="Szukaj punktu lub adresu"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <line x1="16" y1="16" x2="21" y2="21" />
+              </svg>
+            </button>
+            <button
+              id="btn-sidebar-toggle"
+              class="btn btn-outline map-action"
+              type="button"
+              aria-expanded="false"
+              aria-controls="sidebar"
+              aria-label="Filtry"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="7" y1="12" x2="17" y2="12" />
+                <line x1="10" y1="17" x2="14" y2="17" />
+              </svg>
+              <span id="filter-badge" class="filter-badge hidden"></span>
+            </button>
+          </div>
+          <div id="map" role="region" aria-label="Mapa punktów odbioru. Strzałki przesuwają mapę, plus i minus zmieniają przybliżenie."></div>
           <div id="loading-overlay" class="loading-toast" role="status" aria-live="polite">Wczytywanie punktów…</div>
-          <div id="empty-filters-pill" class="empty-filters-pill hidden" role="status">
+          <div id="empty-filters-pill" class="empty-filters-pill hidden">
             <span>Brak punktów dla wybranych filtrów</span>
             <button id="btn-empty-reset" class="link-btn" type="button">Resetuj filtry</button>
           </div>
-          <div id="map-toast" class="map-toast hidden" role="status" aria-live="polite"></div>
+          <div id="map-toast" class="map-toast hidden"></div>
 
-          <article id="point-card" class="point-card hidden" aria-labelledby="point-card-title">
+          <article id="point-card" class="point-card hidden" aria-labelledby="point-card-title" tabindex="-1">
             <div class="sheet-handle mobile-only" aria-hidden="true"></div>
             <button id="btn-close-card" class="close-btn" type="button" aria-label="Zamknij szczegóły punktu">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -227,6 +222,8 @@
         </section>
       </main>
     </div>
+
+    <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <dialog id="modal-status" class="modal-dialog" aria-labelledby="modal-status-title">
       <div class="modal-header">

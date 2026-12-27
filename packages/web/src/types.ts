@@ -26,13 +26,14 @@ export const CARRIER_META: Record<
   dhl: { name: 'DHL eCommerce', short: 'DHL', color: '#d97706', homepage: 'https://parcelshop.dhl.pl/mapa' },
 };
 
-/** `[external_id, lat_e5, lon_e5, type_num (0=locker,1=pudo), name, city_idx, postal, is_24_7]` */
-export type CompactPointRow = [string, number, number, 0 | 1, string, number, string, 0 | 1];
+/** `[external_id, lat_e5, lon_e5, type_num (0=locker,1=pudo), name, city_idx, postal, is_24_7, hours_idx]` */
+export type CompactPointRow = [string, number, number, 0 | 1, string, number, string, 0 | 1, number];
 
 export interface CompactCarrierIndex {
   carrier: CarrierId;
   last_scanned_at: string | null;
   cities: string[];
+  hours: string[];
   rows: CompactPointRow[];
 }
 
@@ -47,6 +48,7 @@ export interface PointRecord {
   city: string;
   postal: string;
   is247: boolean;
+  hours?: string;
 }
 
 export interface ApiParcelPoint {

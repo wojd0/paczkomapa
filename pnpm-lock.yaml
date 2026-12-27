@@ -254,6 +254,9 @@ importers:
 
   packages/web:
     dependencies:
+      '@fontsource-variable/roboto':
+        specifier: ^6.0.0
+        version: 6.0.0
       fflate:
         specifier: ^0.8.2
         version: 0.8.4
@@ -728,6 +731,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/roboto@6.0.0':
+    resolution: {integrity: sha512-KKscBNuX0itgSTeVntf+K6+3QdMtQxjkug11+aELafK9P4H/+XmuabRoegz4kv2SEPbMKAAiHO599yQfQi8Frg==}
 
   '@hono/node-server@1.19.20':
     resolution: {integrity: sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==}
@@ -1450,6 +1456,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource-variable/roboto@6.0.0': {}
 
   '@hono/node-server@1.19.20(hono@4.13.27)':
     dependencies:

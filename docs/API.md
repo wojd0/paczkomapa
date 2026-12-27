@@ -52,7 +52,7 @@ Generowane przez `pnpm build-web-data` (zawierają wyłącznie punkty ze statuse
 
 - `GET /api/v1/meta.json` — globalny status, liczba aktywnych punktów, `last_scan_at`, statystyki przewoźników.
 - `GET /api/v1/carriers.json` — lista przewoźników z kolorami, statusem, URL-ami indeksów i shardów.
-- `GET /data/index/<carrier>.compact.json` — kompaktowy indeks mapowy (słownik miast + tablica krotek `[external_id, lat_e5, lon_e5, type_num, name, city_idx, postal, is_24_7]`).
+- `GET /data/index/<carrier>.compact.json` — kompaktowy indeks mapowy (słowniki miast i godzin otwarcia + tablica krotek `[external_id, lat_e5, lon_e5, type_num, name, city_idx, postal, is_24_7, hours_idx]`).
 - `GET /api/v1/shards/<carrier>/<00..3f>.json` — 64 deterministyczne shardy FNV-1a zawierające pełne obiekty `ApiParcelPoint` (kluczowane przez `external_id`).
 - `GET /exports/manifest.json` — lista gotowych plików GPX, GeoJSON OSM, CSV oraz paczek Google My Maps KMZ.
 

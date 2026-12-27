@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/roboto": "^6.0.0",
     "fflate": "^0.8.2",
     "leaflet": "^1.9.4",
     "supercluster": "^8.0.1"

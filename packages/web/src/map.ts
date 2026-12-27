@@ -8,10 +8,10 @@ import {
   singleCarrierFromMask,
   spreadColocatedPoints,
 } from './clustering';
-import { escapeHtml } from './format';
-import { ICON_LOCATE, renderClusterSvg, renderPointPinSvg, renderSearchPinSvg } from './icons';
+import { escapeHtml, pluralizePl } from './format';
+import { CARRIER_PIN_THEME, ICON_LOCATE, renderClusterSvg, renderPointPinSvg, renderSearchPinSvg } from './icons';
 import type { GeocodedPlace } from './search';
-import type { CarrierId, PointRecord } from './types';
+import { CARRIER_META, type CarrierId, type PointRecord } from './types';
 
 interface PointProps {
   recordIndex: number;
@@ -34,7 +34,6 @@ export interface VisiblePointsResult {
 export interface MapControllerOptions {
   containerId: string;
   onSelectPoint: (record: PointRecord) => void;
-  onViewportChange: (visibleCount: number) => void;
   onMapClick?: () => void;
   onMoveEnd?: (view: { lat: number; lon: number; zoom: number }) => void;
   onLocateStateChange?: (state: LocateState, message?: string) => void;
@@ -107,14 +106,12 @@ export class ParcelMapController {
   private currentRecords: PointRecord[] = [];
   private selectedPointId: string | null = null;
   private onSelectPoint: (record: PointRecord) => void;
-  private onViewportChange: (visibleCount: number) => void;
   private onMapClick?: () => void;
   private onMoveEnd?: (view: { lat: number; lon: number; zoom: number }) => void;
   private onLocateStateChange?: (state: LocateState, message?: string) => void;
 
   constructor(options: MapControllerOptions) {
     this.onSelectPoint = options.onSelectPoint;
-    this.onViewportChange = options.onViewportChange;
     this.onMapClick = options.onMapClick;
     this.onMoveEnd = options.onMoveEnd;
     this.onLocateStateChange = options.onLocateStateChange;
@@ -133,7 +130,9 @@ export class ParcelMapController {
       zoomSnap: 0.5,
       zoomDelta: 1,
       preferCanvas: true,
+      zoomControl: false,
     });
+    L.control.zoom({ zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(this.map);
 
     this.map.fitBounds(POLAND_BOUNDS, { padding: [8, 8], animate: false });
 
@@ -174,9 +173,9 @@ export class ParcelMapController {
       const radius = Math.min(e.accuracy, 5000);
       L.circle(e.latlng, {
         radius,
-        color: '#2563eb',
+        color: '#A8431A',
         weight: 1.5,
-        fillColor: '#3b82f6',
+        fillColor: '#A8431A',
         fillOpacity: 0.14,
         interactive: false,
       }).addTo(this.userLocationLayer);
@@ -188,6 +187,7 @@ export class ParcelMapController {
           iconAnchor: [9, 9],
         }),
         interactive: false,
+        keyboard: false,
       }).addTo(this.userLocationLayer);
       this.onLocateStateChange?.('found');
     });
@@ -221,21 +221,6 @@ export class ParcelMapController {
     if (this.selectedPointId === id) return;
     this.selectedPointId = id;
     this.renderViewport();
-  }
-
-  public countVisiblePoints(): number {
-    const b = this.map.getBounds();
-    const minLon = b.getWest();
-    const maxLon = b.getEast();
-    const minLat = b.getSouth();
-    const maxLat = b.getNorth();
-    let count = 0;
-    for (const r of this.currentRecords) {
-      if (r.lat >= minLat && r.lat <= maxLat && r.lon >= minLon && r.lon <= maxLon) {
-        count++;
-      }
-    }
-    return count;
   }
 
   public getVisiblePointsResult(limit = 50_000): VisiblePointsResult {
@@ -314,6 +299,9 @@ export class ParcelMapController {
       offset: [0, -2],
     });
     marker.addTo(this.searchPinLayer);
+    const pinEl = marker.getElement();
+    pinEl?.setAttribute('role', 'img');
+    pinEl?.setAttribute('aria-label', `Wyszukany adres: ${shortLabel}`);
 
     if (place.bbox) {
       this.map.fitBounds(place.bbox, {
@@ -353,6 +341,17 @@ export class ParcelMapController {
     });
   }
 
+  public focusPoint(id: string): boolean {
+    const markers = this.map.getContainer().querySelectorAll<HTMLElement>('[data-pm-point-id]');
+    const el = Array.from(markers).find((node) => node.dataset['pmPointId'] === id);
+    el?.focus({ preventScroll: true });
+    return Boolean(el);
+  }
+
+  public focusMap(): void {
+    this.map.getContainer().focus({ preventScroll: true });
+  }
+
   public invalidateSize(): void {
     this.map.invalidateSize();
   }
@@ -388,9 +387,14 @@ export class ParcelMapController {
     const prevFocus = document.activeElement as HTMLElement | null;
     const focusedPointId = prevFocus?.dataset?.['pmPointId'] ?? null;
 
+    const hadMarkerFocus = Boolean(
+      prevFocus?.classList.contains('leaflet-marker-icon') && this.map.getContainer().contains(prevFocus),
+    );
+    let elementToRefocus: HTMLElement | null = null;
+
     this.markerLayer.clearLayers();
     if (this.currentRecords.length === 0) {
-      this.onViewportChange(0);
+      if (hadMarkerFocus) this.focusMap();
       return;
     }
 
@@ -432,10 +436,10 @@ export class ParcelMapController {
           iconSize: [spec.size, spec.size],
           iconAnchor: [spec.size / 2, spec.size / 2],
         });
-        const marker = L.marker([lat, lon], {
-          icon,
-          title: `${props.point_count.toLocaleString('pl-PL')} punktów — kliknij, aby przybliżyć`,
-        });
+        const count = props.point_count;
+        const carrierNote = singleCarrier ? ` ${CARRIER_META[singleCarrier].short}` : '';
+        const clusterName = `${count.toLocaleString('pl-PL')} ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}${carrierNote} — przybliż`;
+        const marker = L.marker([lat, lon], { icon, title: clusterName });
         const expand = () => {
           const nextZoom = Math.min(
             Math.max(this.clusterIndex.getClusterExpansionZoom(props.cluster_id), zoom + 1),
@@ -448,6 +452,13 @@ export class ParcelMapController {
           expand();
         });
         marker.addTo(this.markerLayer);
+        const clusterEl = marker.getElement();
+        if (clusterEl) {
+          const key = `cluster:${props.cluster_id}`;
+          clusterEl.dataset['pmPointId'] = key;
+          clusterEl.setAttribute('aria-label', clusterName);
+          if (focusedPointId === key) elementToRefocus = clusterEl;
+        }
         this.bindMarkerActivateKey(marker, expand);
       } else {
         const rec = this.currentRecords[props.recordIndex];
@@ -456,14 +467,14 @@ export class ParcelMapController {
     }
 
     const positioned = spreadColocatedPoints(singles, rawZoom < 17 ? zoom : rawZoom);
-    let elementToRefocus: HTMLElement | null = null;
 
     for (const { item: rec, displayLat, displayLon } of positioned) {
       const isSelected = rec.id === this.selectedPointId;
       const icon = this.getPointIcon(rec.carrier, rec.type, isSelected);
+      const pointName = `${CARRIER_PIN_THEME[rec.carrier].monogram} ${rec.name}, ${CARRIER_META[rec.carrier].short}, ${rec.type === 'locker' ? 'automat' : 'punkt odbioru'}${rec.is247 ? ', 24/7' : ''}`;
       const marker = L.marker([displayLat, displayLon], {
         icon,
-        title: rec.name,
+        title: pointName,
         zIndexOffset: isSelected ? 1000 : rec.type === 'locker' ? 10 : 0,
       });
       const activate = () => this.onSelectPoint(rec);
@@ -475,6 +486,8 @@ export class ParcelMapController {
       const el = marker.getElement();
       if (el) {
         el.dataset['pmPointId'] = rec.id;
+        el.setAttribute('aria-label', pointName);
+        if (isSelected) el.setAttribute('aria-current', 'true');
         if (focusedPointId && rec.id === focusedPointId) {
           elementToRefocus = el;
         }
@@ -484,8 +497,9 @@ export class ParcelMapController {
 
     if (elementToRefocus) {
       elementToRefocus.focus({ preventScroll: true });
+    } else if (hadMarkerFocus) {
+      this.focusMap();
     }
 
-    this.onViewportChange(this.countVisiblePoints());
   }
 }

@@ -31,7 +31,7 @@ paczkomapa/
    - Liczy `content_hash` (16 znaków SHA-256 po polach semantycznych) — `updated_at` zmienia się wyłącznie przy faktycznej zmianie danych lub statusu.
    - Zapisuje pliki atomowo (`tmp` + `rename`) i deterministycznie sortuje wiersze po `id`.
 3. **Budowanie paczki statycznej (`packages/exporters/src/static-api.ts`):**
-   - Tworzy kompaktowe indeksy mapowe (`/data/index/<carrier>.compact.json`), gdzie miasta są słownikowane, a współrzędne kodowane jako liczby całkowite `lat * 100_000`.
+   - Tworzy kompaktowe indeksy mapowe (`/data/index/<carrier>.compact.json`), gdzie miasta i godziny otwarcia są słownikowane, a współrzędne kodowane jako liczby całkowite `lat * 100_000`.
    - Dzieli pełne obiekty `ApiParcelPoint` (z wstrzykniętym `last_scanned_at`) na 64 shardy FNV-1a (`/api/v1/shards/<carrier>/<00..3f>.json`).
    - Generuje gotowe pliki do pobrania w `/exports/` (GPX, GeoJSON OSM, CSV, Google My Maps KMZ ≤ 2 000 pkt).
 4. **Frontend (`packages/web`):**

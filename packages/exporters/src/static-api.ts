@@ -20,14 +20,15 @@ import { exportGoogleMyMapsPacks, type KmzPackFile } from './kml.js';
 
 /**
  * Compact tuple per active point for fast browser loading & Supercluster indexing:
- * `[external_id, lat_e5, lon_e5, type_num (0=locker,1=pudo), name_or_empty, city_idx (-1 if none), postal_or_empty, is_24_7 (0|1)]`
+ * `[external_id, lat_e5, lon_e5, type_num (0=locker,1=pudo), name_or_empty, city_idx (-1 if none), postal_or_empty, is_24_7 (0|1), hours_idx (-1 if none or 24/7)]`
  */
-export type CompactPointRow = [string, number, number, 0 | 1, string, number, string, 0 | 1];
+export type CompactPointRow = [string, number, number, 0 | 1, string, number, string, 0 | 1, number];
 
 export interface CompactCarrierIndex {
   carrier: CarrierId;
   last_scanned_at: string | null;
   cities: string[];
+  hours: string[];
   rows: CompactPointRow[];
 }
 
@@ -59,6 +60,8 @@ export function buildCompactIndex(
 ): CompactCarrierIndex {
   const cities: string[] = [];
   const cityToIdx = new Map<string, number>();
+  const hours: string[] = [];
+  const hoursToIdx = new Map<string, number>();
   const rows: CompactPointRow[] = [];
 
   for (const p of points) {
@@ -79,6 +82,18 @@ export function buildCompactIndex(
     const lonE5 = Math.round(p.lon * 100_000);
     const typeNum: 0 | 1 = p.type === 'locker' ? 0 : 1;
     const is247: 0 | 1 = (p.opening_hours ? detectIs247(p.opening_hours) : Boolean(p.is_24_7)) ? 1 : 0;
+    let hoursIdx = -1;
+    const openingHours = p.opening_hours?.trim();
+    if (openingHours && !is247) {
+      const existing = hoursToIdx.get(openingHours);
+      if (existing !== undefined) {
+        hoursIdx = existing;
+      } else {
+        hoursIdx = hours.length;
+        hoursToIdx.set(openingHours, hoursIdx);
+        hours.push(openingHours);
+      }
+    }
     rows.push([
       p.external_id,
       latE5,
@@ -88,6 +103,7 @@ export function buildCompactIndex(
       cityIdx,
       p.address.postal_code ?? '',
       is247,
+      hoursIdx,
     ]);
   }
 
@@ -95,6 +111,7 @@ export function buildCompactIndex(
     carrier,
     last_scanned_at: lastScannedAt,
     cities,
+    hours,
     rows,
   };
 }
