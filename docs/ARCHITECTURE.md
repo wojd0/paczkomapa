@@ -47,6 +47,7 @@ paczkomapa/
 - Źródło: zapytanie Overpass o paczkomaty i punkty partnerskie w Polsce, zapisane w `data/osm/pois.jsonl`.
 - Nakładka powstaje przy odczycie (`readApiPoints`). Pliki `data/carriers/*.jsonl` zawierają wyłącznie dane przewoźników.
 - Dopasowanie: ten sam przewoźnik i ten sam kod punktu (`ref`) w promieniu 300 m. Bez kodu: ten sam typ punktu w promieniu 30 m, tylko gdy para jest jednoznaczna.
-- Pole z danymi przewoźnika nigdy nie jest nadpisywane. Współrzędne zawsze pochodzą od przewoźnika.
+- Pole z danymi przewoźnika nigdy nie jest nadpisywane przez uzupełnienia.
+- Współrzędne koryguje `alignPointsToAddress` (pilotaż: Małopolska), w kolejności: `data/overrides.json`, automat z OSM o tym samym kodzie, współrzędne przewoźnika. Te ostatnie zastępuje tylko zgodność innych przewoźników, obiekt OSM o tym samym adresie (`data/osm/addresses.json`) albo adres PRG (`data/geocodes.json`).
 - Godziny z OSM są pomijane, gdy format jest złożony lub gdy przeczą całodobowości podanej przez przewoźnika.
 - Nieudane pobranie z OSM zostawia poprzedni plik i nie przerywa skanu.

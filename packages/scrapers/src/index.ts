@@ -8,3 +8,4 @@ export { parsePocztaCsvBuffer, parsePocztaZip, pocztaPolskaScraper } from './car
 export { parseDpdItem, dpdScraper } from './carriers/dpd.js';
 export { parseGlsEntry, glsScraper } from './carriers/gls.js';
 export { parseDhlEntry, dhlScraper } from './carriers/dhl.js';
+export * from './prg.js';

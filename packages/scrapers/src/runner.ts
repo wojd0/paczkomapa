@@ -18,7 +18,7 @@ import { glsScraper } from './carriers/gls.js';
 import { inpostScraper } from './carriers/inpost.js';
 import { orlenScraper } from './carriers/orlen.js';
 import { pocztaPolskaScraper } from './carriers/poczta_polska.js';
-import { refreshOsmPois } from './osm.js';
+import { refreshOsmAddresses, refreshOsmPois } from './osm.js';
 import type { CarrierScraper, FetchLike } from './types.js';
 
 export const SCRAPERS: Record<CarrierId, CarrierScraper> = {
@@ -142,6 +142,12 @@ export async function runScrapers(options: RunScrapersOptions): Promise<RunScrap
     try {
       const count = await refreshOsmPois({ dataDir: options.dataDir, fetchImpl, force: options.force });
       log(`[osm] OK: ${count} fallback places`);
+    } catch (err) {
+      log(`[osm] ERROR (keeping previous data): ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      const count = await refreshOsmAddresses({ dataDir: options.dataDir, fetchImpl });
+      log(`[osm] OK: ${count} pickup points matched by address`);
     } catch (err) {
       log(`[osm] ERROR (keeping previous data): ${err instanceof Error ? err.message : String(err)}`);
     }

@@ -1,5 +1,6 @@
-import { haversineKm } from './geo.js';
+import { haversineKm, inBBox } from './geo.js';
 import { cleanText, detectIs247, normalizeAddress } from './normalize.js';
+import type { Positions } from './storage.js';
 import type { ApiParcelPoint, CarrierId, OsmFillField, OsmPoi, ParcelPoint } from './types.js';
 
 const REF_MATCH_MAX_KM = 0.3;
@@ -127,6 +128,7 @@ export function parseOsmElement(element: OsmElement): OsmPoi | null {
   if (tags['wheelchair'] === 'no') poi.wheelchair_accessible = false;
 
   const useful =
+    locker ||
     poi.opening_hours ||
     poi.location_description ||
     poi.address ||
@@ -206,6 +208,52 @@ export function matchOsmPois(
   }
 
   return matches;
+}
+
+const LOCKER_NEARBY_KM = 0.15;
+const PILOT_BBOX = { minLat: 49.17, maxLat: 50.52, minLon: 19.08, maxLon: 21.43 };
+
+export function matchOsmLockerPositions(
+  points: readonly ParcelPoint[],
+  pois: readonly OsmPoi[],
+): { osmRef: Positions; osmNearby: Positions } {
+  const osmRef: Positions = {};
+  const osmNearby: Positions = {};
+  const lockers = pois.filter((poi) => poi.type === 'locker' && inBBox(poi.lat, poi.lon, PILOT_BBOX));
+
+  for (const carrier of Object.keys(CARRIER_PATTERNS) as CarrierId[]) {
+    const own = points.filter((p) => p.carrier === carrier && p.status === 'active' && p.type === 'locker');
+    const candidates = lockers.filter((poi) => carrier in poi.carriers);
+    const byRef = new Map<string, OsmPoi[]>();
+    for (const poi of candidates) {
+      const ref = poi.carriers[carrier];
+      if (!ref) continue;
+      const key = normalizeRef(ref);
+      byRef.set(key, [...(byRef.get(key) ?? []), poi]);
+    }
+
+    const used = new Set<OsmPoi>();
+    const unmatched: ParcelPoint[] = [];
+    for (const point of own) {
+      const found = byRef.get(normalizeRef(point.external_id));
+      if (found?.length === 1) {
+        osmRef[point.id] = [found[0]!.lat, found[0]!.lon];
+        used.add(found[0]!);
+      } else {
+        unmatched.push(point);
+      }
+    }
+
+    const freeGrid = buildGrid(candidates.filter((poi) => !used.has(poi)));
+    const pointGrid = buildGrid(unmatched);
+    for (const point of unmatched) {
+      const near = nearby(freeGrid, point.lat, point.lon, LOCKER_NEARBY_KM);
+      if (near.length !== 1) continue;
+      if (nearby(pointGrid, near[0]!.lat, near[0]!.lon, LOCKER_NEARBY_KM).length !== 1) continue;
+      osmNearby[point.id] = [near[0]!.lat, near[0]!.lon];
+    }
+  }
+  return { osmRef, osmNearby };
 }
 
 export function applyOsmFallback(point: ApiParcelPoint, poi: OsmPoi | undefined): ApiParcelPoint {

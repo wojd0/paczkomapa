@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
 import type { CarrierId } from '@paczkomapa/core';
 import { buildStaticBundle } from '@paczkomapa/exporters';
-import { runScrapers } from '@paczkomapa/scrapers';
+import { runScrapers, updateGeocodes } from '@paczkomapa/scrapers';
 import { createApp } from './server.js';
 
 export interface DaemonOptions {
@@ -83,6 +83,7 @@ export async function runDaemon(options: DaemonOptions): Promise<void> {
         enrichBudget: options.enrichBudget,
         dhlEnrichBudget: options.dhlEnrichBudget,
       });
+      await updateGeocodes({ dataDir: options.dataDir });
       if (options.webPublicDir) {
         buildStaticBundle(options.dataDir, options.webPublicDir, { generateExports: true });
       }

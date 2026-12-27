@@ -20,7 +20,7 @@ import {
   toKml,
   toOsmXml,
 } from '@paczkomapa/exporters';
-import { runScrapers } from '@paczkomapa/scrapers';
+import { runScrapers, updateGeocodes } from '@paczkomapa/scrapers';
 import { Command } from 'commander';
 import { runDaemon } from './daemon.js';
 import { createApp, filterPoints, loadPointStore } from './server.js';
@@ -54,6 +54,7 @@ program
   .option('--dhl-enrich-budget <n>', 'Limit wzbogacania szczegółów dla DHL na przebieg', '250')
   .option('--no-osm', 'Nie odświeżaj uzupełniających danych z OpenStreetMap')
   .option('--force', 'Pomiń zabezpieczenie przed nagłym spadkiem liczby punktów (<50%)', false)
+  .option('--no-geocode', 'Pomiń dopasowanie adresów do punktów adresowych PRG')
   .action(async (opts) => {
     const dataDir = resolve(opts.dataDir);
     const carriers = parseCarriersOption(opts.carrier);
@@ -65,6 +66,7 @@ program
       force: Boolean(opts.force),
       refreshOsm: Boolean(opts.osm),
     });
+    if (opts.geocode) await updateGeocodes({ dataDir });
     console.log(
       `\nSummary: active=${res.globalMeta.total_active} (lockers=${res.globalMeta.total_lockers_active}, pudo=${res.globalMeta.total_pudo_active}), errors=${res.errors.length}`,
     );

@@ -7,7 +7,6 @@ import {
   inBBox,
   parseBBox,
   readApiPoints,
-  readOsmPois,
   readGlobalMeta,
   rebuildGlobalMeta,
   type ApiParcelPoint,
@@ -62,9 +61,9 @@ export function loadPointStore(dataDir: string): PointStore {
   const allPoints: ApiParcelPoint[] = [];
   const byId = new Map<string, ApiParcelPoint>();
 
-  const osmPois = readOsmPois(dataDir);
+  const pointsByCarrier = readApiPoints(dataDir);
   for (const carrier of CARRIER_IDS) {
-    for (const apiPoint of readApiPoints(dataDir, carrier, osmPois)) {
+    for (const apiPoint of pointsByCarrier[carrier]) {
       allPoints.push(apiPoint);
       byId.set(apiPoint.id, apiPoint);
     }

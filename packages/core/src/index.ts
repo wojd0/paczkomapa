@@ -5,3 +5,4 @@ export * from './merge.js';
 export * from './storage.js';
 export * from './geo.js';
 export * from './osm.js';
+export * from './align.js';

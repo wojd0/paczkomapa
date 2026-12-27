@@ -3,15 +3,12 @@ import { dirname, join } from 'node:path';
 import {
   CARRIER_IDS,
   CARRIER_INFO,
-  type ApiParcelPoint,
   type CarrierId,
   type CarrierScanMeta,
   type GlobalMeta,
   type OsmPoi,
   type ParcelPoint,
 } from './types.js';
-import { withLastScannedAt } from './geo.js';
-import { applyOsmFallback, matchOsmPois } from './osm.js';
 
 export function carrierPointsPath(dataDir: string, carrier: CarrierId): string {
   return join(dataDir, 'carriers', `${carrier}.jsonl`);
@@ -30,6 +27,33 @@ export function atomicWriteFile(filePath: string, content: string): void {
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(tmpPath, content, 'utf8');
   renameSync(tmpPath, filePath);
+}
+
+export type Positions = Record<string, [lat: number, lon: number]>;
+
+export interface LocationSources {
+  overrides?: Positions;
+  osmRef?: Positions;
+  osm?: Positions;
+  osmNearby?: Positions;
+  geocodes?: Positions;
+}
+
+function positionsPath(dataDir: string, name: keyof LocationSources): string {
+  return join(dataDir, name === 'osm' ? 'osm/addresses.json' : `${name}.json`);
+}
+
+export function readPositions(dataDir: string, name: keyof LocationSources): Positions {
+  const filePath = positionsPath(dataDir, name);
+  if (!existsSync(filePath)) return {};
+  return JSON.parse(readFileSync(filePath, 'utf8')) as Positions;
+}
+
+export function writePositions(dataDir: string, name: keyof LocationSources, positions: Positions): void {
+  const lines = Object.keys(positions)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${JSON.stringify(positions[key])}`);
+  atomicWriteFile(positionsPath(dataDir, name), `{\n${lines.join(',\n')}\n}\n`);
 }
 
 export function createEmptyCarrierMeta(carrier: CarrierId): CarrierScanMeta {
@@ -161,15 +185,4 @@ export function readOsmPois(dataDir: string): OsmPoi[] {
 export function writeOsmPois(dataDir: string, pois: readonly OsmPoi[]): void {
   const sorted = [...pois].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   atomicWriteFile(osmPoisPath(dataDir), sorted.map((p) => `${JSON.stringify(p)}\n`).join(''));
-}
-
-export function readApiPoints(
-  dataDir: string,
-  carrier: CarrierId,
-  pois: readonly OsmPoi[] = readOsmPois(dataDir),
-): ApiParcelPoint[] {
-  const meta = readCarrierMeta(dataDir, carrier);
-  const points = readCarrierPoints(dataDir, carrier);
-  const matches = matchOsmPois(carrier, points, pois);
-  return points.map((p) => applyOsmFallback(withLastScannedAt(p, meta), matches.get(p.id)));
 }
