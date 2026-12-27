@@ -2,8 +2,6 @@
 
 Otwartoźródłowy agregator lokalizacji paczkomatów i punktów odbioru w Polsce — z codzienną aktualizacją, przejrzystym śledzeniem świeżości danych, gotowym eksportem do popularnych aplikacji mapowych (**Google My Maps**, **OsmAnd**, **Organic Maps**, **OpenStreetMap / JOSM**, **Apple Maps / Kontakty**) oraz lekką stroną WWW na bazie **Leaflet + OpenStreetMap** (`paczkomapa.wojciechduda.com`).
 
-> **Projekt jest obecnie przygotowany lokalnie.** Nic nie zostało jeszcze opublikowane na GitHubie ani wdrożone na domenie.
-
 ---
 
 ## Licencje (dlaczego AGPL-3.0 + ODbL-1.0?)
