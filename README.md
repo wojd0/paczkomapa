@@ -44,6 +44,9 @@ Dodatkowe komendy CLI (`pnpm paczkomapa …`):
     1. Ręczna poprawka (`data/overrides.json`, `{"<carrier>:<id>": [lat, lon]}`).
     2. Automat w OSM z tą samą marką i kodem.
     3. Współrzędne przewoźnika. Zastępuje je tylko zgodność innych przewoźników, obiekt OSM o tym samym adresie i nazwie albo adres PRG (w tej kolejności). Obiekt OSM w promieniu 50 m potwierdza pozycję przewoźnika.
+  - Zgodność przewoźników wymaga co najmniej 2 niezależnych źródeł (identyczne współrzędne to jedno źródło). Przy dwóch równorzędnych miejscach punkty zostają.
+  - Automaty InPost koryguje tylko ręczna poprawka albo kod z OSM.
+  - Punkt odbioru zostaje, jeśli OSM pokazuje sklep o tej nazwie przy pozycji przewoźnika (`data/osm/names.json`).
   - Przesunięcie o ponad 2 km wymaga dwóch zgodnych źródeł.
 - `export [--out exports-out] [--format all|geojson|gpx|kml|kmz|osm|csv|vcf] [--carrier …] [--type locker|pudo] [--city Warszawa] [--lat 52.23 --lon 21.01 --radius-km 5]`
 - `build-web-data [--out packages/web/public] [--no-exports]`

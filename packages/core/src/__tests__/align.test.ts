@@ -79,4 +79,47 @@ describe('alignPointsToAddress', () => {
     });
     expect(aligned?.lat).toBe(50.1);
   });
+
+  const south = [50.044, 19.948] as const;
+  const north = [50.054, 19.955] as const;
+
+  it('never swaps points between two places', () => {
+    const points = [
+      point('inpost', ...south),
+      point('dpd', 50.04401, 19.94803),
+      point('poczta_polska', ...north),
+      point('gls', ...north),
+    ];
+    const aligned = alignPointsToAddress(points);
+    expect(aligned[0]).toBe(points[0]);
+    expect(aligned[1]).toBe(points[1]);
+    expect(aligned[2]?.lat).toBeCloseTo(50.044, 4);
+  });
+
+  it('moves nothing when two places have equal support', () => {
+    const points = [
+      point('orlen', ...south),
+      point('dpd', 50.04401, 19.94803),
+      point('poczta_polska', ...north),
+      point('gls', 50.05401, 19.95503),
+    ];
+    expect(alignPointsToAddress(points)).toEqual(points);
+  });
+
+  it('counts identical coordinates as one source', () => {
+    const points = [gls, point('orlen', 50.0143, 19.995), point('dpd', 50.0143, 19.995)];
+    expect(alignPointsToAddress(points)[0]).toBe(gls);
+  });
+
+  it('does not move an InPost locker by consensus', () => {
+    const locker = { ...point('inpost', 50.01475, 19.99331), type: 'locker' as const };
+    const points = [locker, point('dpd', 50.01431, 19.99506), point('orlen', 50.014224, 19.994858)];
+    expect(alignPointsToAddress(points)[0]).toBe(locker);
+  });
+
+  it('keeps a shop that OSM shows at its carrier position', () => {
+    const points = [gls, point('dpd', 50.01431, 19.99506), point('orlen', 50.014224, 19.994858)];
+    const [aligned] = alignPointsToAddress(points, { names: { [gls.id]: [[50.0148, 19.99331]] } });
+    expect(aligned).toBe(gls);
+  });
 });

@@ -37,19 +37,35 @@ export interface LocationSources {
   osm?: Positions;
   osmNearby?: Positions;
   geocodes?: Positions;
+  names?: NameHits;
 }
 
-function positionsPath(dataDir: string, name: keyof LocationSources): string {
+export type NameHits = Record<string, [lat: number, lon: number][]>;
+
+export function readNameHits(dataDir: string): NameHits {
+  const filePath = join(dataDir, 'osm', 'names.json');
+  if (!existsSync(filePath)) return {};
+  return JSON.parse(readFileSync(filePath, 'utf8')) as NameHits;
+}
+
+export function writeNameHits(dataDir: string, hits: NameHits): void {
+  const lines = Object.keys(hits)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${JSON.stringify(hits[key])}`);
+  atomicWriteFile(join(dataDir, 'osm', 'names.json'), `{\n${lines.join(',\n')}\n}\n`);
+}
+
+function positionsPath(dataDir: string, name: Exclude<keyof LocationSources, 'names'>): string {
   return join(dataDir, name === 'osm' ? 'osm/addresses.json' : `${name}.json`);
 }
 
-export function readPositions(dataDir: string, name: keyof LocationSources): Positions {
+export function readPositions(dataDir: string, name: Exclude<keyof LocationSources, 'names'>): Positions {
   const filePath = positionsPath(dataDir, name);
   if (!existsSync(filePath)) return {};
   return JSON.parse(readFileSync(filePath, 'utf8')) as Positions;
 }
 
-export function writePositions(dataDir: string, name: keyof LocationSources, positions: Positions): void {
+export function writePositions(dataDir: string, name: Exclude<keyof LocationSources, 'names'>, positions: Positions): void {
   const lines = Object.keys(positions)
     .sort()
     .map((key) => `${JSON.stringify(key)}:${JSON.stringify(positions[key])}`);

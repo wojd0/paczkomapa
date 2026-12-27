@@ -20,7 +20,7 @@ import {
   toKml,
   toOsmXml,
 } from '@paczkomapa/exporters';
-import { runScrapers, updateGeocodes } from '@paczkomapa/scrapers';
+import { runScrapers, updateGeocodes, updateOsmNames } from '@paczkomapa/scrapers';
 import { Command } from 'commander';
 import { runDaemon } from './daemon.js';
 import { createApp, filterPoints, loadPointStore } from './server.js';
@@ -67,6 +67,7 @@ program
       refreshOsm: Boolean(opts.osm),
     });
     if (opts.geocode) await updateGeocodes({ dataDir });
+    if (opts.osm) await updateOsmNames({ dataDir });
     console.log(
       `\nSummary: active=${res.globalMeta.total_active} (lockers=${res.globalMeta.total_lockers_active}, pudo=${res.globalMeta.total_pudo_active}), errors=${res.errors.length}`,
     );

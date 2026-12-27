@@ -1,6 +1,12 @@
 import {
   CARRIER_IDS,
+  alignPointsToAddress,
   geocodeKey,
+  haversineKm,
+  matchOsmLockerPositions,
+  readPositions,
+  writeNameHits,
+  type NameHits,
   parseOsmElement,
   readCarrierPoints,
   readOsmPois,
@@ -62,8 +68,11 @@ const ADDRESS_QUERY =
 
 const GENERIC_NAME_WORDS = new Set([
   'sklep', 'punkt', 'paczka', 'paczki', 'urzad', 'pocztowy', 'filia', 'agencja', 'pocztowa',
-  'spozywczy', 'market', 'firma', 'handlowa', 'kiosk', 'salon',
+  'spozywczy', 'market', 'firma', 'handlowa', 'kiosk', 'salon', 'centrum', 'delikatesy', 'stacja',
+  'paliw', 'placowka', 'furgonetka', 'pickup', 'epaka', 'sendpol', 'duzy',
 ]);
+
+const CHAIN_NAMES = ['delikatesy centrum', 'duzy ben'];
 
 interface OsmObject {
   lat: number;
@@ -83,6 +92,23 @@ function nameWords(name: string): string[] {
   return fold(name)
     .split(/[^a-z]+/)
     .filter((word) => word.length >= 4 && !GENERIC_NAME_WORDS.has(word));
+}
+
+function isSameName(point: ParcelPoint, tags: Record<string, string>): boolean {
+  const pointName = fold(point.name);
+  const objectName = fold([tags['name'], tags['brand']].filter(Boolean).join(' '));
+  const chain = CHAIN_NAMES.find((c) => pointName.includes(c));
+  if (chain) return objectName.includes(chain);
+  if (
+    point.carrier === 'poczta_polska' &&
+    tags['amenity'] === 'post_office' &&
+    /placowka|urzad|agencja|filia|poczt/.test(pointName)
+  ) {
+    return true;
+  }
+  const city = new Set(nameWords(point.address.city ?? ''));
+  const words = nameWords(pointName).filter((word) => !city.has(word));
+  return nameWords(objectName).some((word) => words.includes(word));
 }
 
 function placeKey(address: ParcelPoint['address']): string | null {
@@ -105,11 +131,10 @@ function matchCarrierPudo(carrier: CarrierId, points: ParcelPoint[], objects: Os
   const result: Positions = {};
   for (const point of points) {
     const key = placeKey(point.address);
-    const words = new Set(nameWords(point.name));
     const found = (key ? (byPlace.get(key) ?? []) : []).filter(
       (o) =>
         (carrier === 'poczta_polska' && o.tags['amenity'] === 'post_office') ||
-        nameWords(o.tags['name'] ?? '').some((word) => words.has(word)),
+        isSameName(point, o.tags),
     );
     if (found.length === 1) result[point.id] = [found[0]!.lat, found[0]!.lon];
   }
@@ -151,4 +176,81 @@ export async function refreshOsmAddresses(options: {
   const matched = matchOsmAddresses(points, json.elements);
   writePositions(options.dataDir, 'osm', matched);
   return Object.keys(matched).length;
+}
+
+const NAME_CHECK_MIN_KM = 0.25;
+const NAME_RADIUS_M = 250;
+const NAME_BATCH = 60;
+
+export function matchNameHits(
+  checks: readonly { point: ParcelPoint; targets: { lat: number; lon: number }[] }[],
+  elements: readonly OsmElement[],
+): NameHits {
+  const result: NameHits = {};
+  for (const { point, targets } of checks) {
+    const hits: NameHits[string] = [];
+    for (const e of elements) {
+      const lat = e.lat ?? e.center?.lat;
+      const lon = e.lon ?? e.center?.lon;
+      if (lat === undefined || lon === undefined) continue;
+      if (!targets.some((t) => haversineKm(t.lat, t.lon, lat, lon) <= NAME_RADIUS_M / 1000)) continue;
+      if (isSameName(point, e.tags ?? {})) hits.push([lat, lon]);
+    }
+    if (hits.length > 0) result[point.id] = hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  }
+  return result;
+}
+
+export async function updateOsmNames(options: {
+  dataDir: string;
+  log?: (msg: string) => void;
+  fetchImpl?: FetchLike;
+}): Promise<void> {
+  const log = options.log ?? ((m: string) => console.log(m));
+  try {
+    const points = CARRIER_IDS.flatMap((carrier) => readCarrierPoints(options.dataDir, carrier));
+    const geocodes = readPositions(options.dataDir, 'geocodes');
+    const aligned = alignPointsToAddress(points, {
+      ...matchOsmLockerPositions(points, readOsmPois(options.dataDir)),
+      overrides: readPositions(options.dataDir, 'overrides'),
+      osm: readPositions(options.dataDir, 'osm'),
+      geocodes,
+    });
+    const checks = points.flatMap((point, i) => {
+      if (point.type !== 'pudo' || point.status !== 'active') return [];
+      const key = geocodeKey(point);
+      const geocode = key ? geocodes[key] : undefined;
+      const targets = [aligned[i]!, ...(geocode ? [{ lat: geocode[0], lon: geocode[1] }] : [])].filter(
+        (t) => haversineKm(point.lat, point.lon, t.lat, t.lon) > NAME_CHECK_MIN_KM,
+      );
+      return targets.length > 0 ? [{ point, targets: [point, ...targets] }] : [];
+    });
+
+    const hits: NameHits = {};
+    for (let i = 0; i < checks.length; i += NAME_BATCH) {
+      const batch = checks.slice(i, i + NAME_BATCH);
+      const statements = batch.flatMap(({ targets }) =>
+        targets.flatMap((t) =>
+          ['["shop"]', '["amenity"~"^(fuel|post_office|pharmacy)$"]'].map(
+            (filter) => `nwr(around:${NAME_RADIUS_M},${t.lat},${t.lon})${filter};`,
+          ),
+        ),
+      );
+      const res = await fetchWithRetry(
+        OVERPASS_URL,
+        {
+          method: 'POST',
+          body: new URLSearchParams({ data: `[out:json][timeout:240];(${statements.join('')});out center tags;` }),
+        },
+        { fetchImpl: options.fetchImpl ?? globalThis.fetch, timeoutMs: 300_000, retryBaseDelayMs: 15_000 },
+      );
+      const json = (await res.json()) as { elements?: OsmElement[]; remark?: string };
+      if (json.remark) throw new Error(json.remark);
+      Object.assign(hits, matchNameHits(batch, json.elements ?? []));
+    }
+    writeNameHits(options.dataDir, hits);
+    log(`[osm] name check: ${checks.length} moves checked, ${Object.keys(hits).length} with a named place`);
+  } catch (err) {
+    log(`[osm] ERROR (keeping previous data): ${err instanceof Error ? err.message : String(err)}`);
+  }
 }

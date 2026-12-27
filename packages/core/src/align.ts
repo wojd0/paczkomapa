@@ -3,6 +3,7 @@ import { applyOsmFallback, matchOsmLockerPositions, matchOsmPois } from './osm.j
 import {
   readCarrierMeta,
   readCarrierPoints,
+  readNameHits,
   readOsmPois,
   readPositions,
   type LocationSources,
@@ -16,6 +17,8 @@ const MIN_CONSENSUS_CARRIERS = 2;
 const OSM_CONFIRM_KM = 0.05;
 const GEOCODE_OUTLIER_KM: Record<ParcelPoint['type'], number> = { pudo: 0.1, locker: 0.5 };
 const UNCONFIRMED_LIMIT_KM = 2;
+const SAME_SOURCE_KM = 0.001;
+const NAME_HIT_KM = 0.25;
 
 function foldText(value: string): string {
   return value
@@ -55,38 +58,77 @@ function distanceKm(point: ParcelPoint, [lat, lon]: Position): number {
   return haversineKm(point.lat, point.lon, lat, lon);
 }
 
-function consensusPosition(others: ParcelPoint[]): Position | undefined {
-  if (others.length === 0) return undefined;
-  const lat = median(others.map((q) => q.lat));
-  const lon = median(others.map((q) => q.lon));
-  const agreeing = others.filter((q) => haversineKm(q.lat, q.lon, lat, lon) <= CONSENSUS_KM);
-  const carriers = new Set(agreeing.map((q) => q.carrier));
-  if (carriers.size < MIN_CONSENSUS_CARRIERS || agreeing.length * 2 <= others.length) return undefined;
-  return [Math.round(lat * 1_000_000) / 1_000_000, Math.round(lon * 1_000_000) / 1_000_000];
+function independentSources(points: ParcelPoint[]): ParcelPoint[] {
+  const sources: ParcelPoint[] = [];
+  for (const p of points) {
+    const known = sources.some(
+      (s) => s.carrier === p.carrier || haversineKm(s.lat, s.lon, p.lat, p.lon) <= SAME_SOURCE_KM,
+    );
+    if (!known) sources.push(p);
+  }
+  return sources;
 }
 
-function isTrusted(point: ParcelPoint, target: Position, others: (Position | undefined)[]): boolean {
-  if (distanceKm(point, target) <= UNCONFIRMED_LIMIT_KM) return true;
-  return others.some((other) => other && haversineKm(...target, ...other) <= OUTLIER_KM);
+interface Consensus {
+  position: Position;
+  members: ParcelPoint[];
+}
+
+function addressConsensus(group: ParcelPoint[]): Consensus | 'tie' | undefined {
+  const clusters = group.map((seed) => {
+    const members = group.filter((q) => haversineKm(seed.lat, seed.lon, q.lat, q.lon) <= CONSENSUS_KM);
+    const sources = independentSources(members);
+    const position: Position = [
+      Math.round(median(sources.map((q) => q.lat)) * 1_000_000) / 1_000_000,
+      Math.round(median(sources.map((q) => q.lon)) * 1_000_000) / 1_000_000,
+    ];
+    return { position, members, size: sources.length };
+  });
+  const size = Math.max(...clusters.map((c) => c.size));
+  if (size < MIN_CONSENSUS_CARRIERS) return undefined;
+  const best = clusters.filter((c) => c.size === size);
+  const first = best[0]!;
+  if (best.some((c) => haversineKm(...first.position, ...c.position) > OUTLIER_KM)) return 'tie';
+  return first;
+}
+
+function consensusFor(point: ParcelPoint, consensus: Consensus | undefined): Position | undefined {
+  if (!consensus) return undefined;
+  if (distanceKm(point, consensus.position) <= OUTLIER_KM) return consensus.position;
+  const others = independentSources(consensus.members.filter((q) => q.carrier !== point.carrier));
+  return others.length >= MIN_CONSENSUS_CARRIERS ? consensus.position : undefined;
 }
 
 function choosePosition(
   point: ParcelPoint,
-  consensus: Position | undefined,
+  consensus: Consensus | 'tie' | undefined,
   { osmRef, osm, osmNearby, geocode }: Partial<Record<'osmRef' | 'osm' | 'osmNearby' | 'geocode', Position>>,
+  nameHits: Position[],
 ): Position | undefined {
-  if (osmRef && isTrusted(point, osmRef, [consensus, geocode])) return osmRef;
+  const agreed = consensus === 'tie' ? undefined : consensusFor(point, consensus);
+  const isTrusted = (target: Position, others: (Position | undefined)[]): boolean =>
+    distanceKm(point, target) <= UNCONFIRMED_LIMIT_KM ||
+    others.some((other) => other && haversineKm(...target, ...other) <= OUTLIER_KM);
+
+  if (osmRef && isTrusted(osmRef, [agreed, geocode])) return osmRef;
+  if (point.carrier === 'inpost' && point.type === 'locker') return undefined;
+  if (consensus === 'tie') return undefined;
   if ([osm, osmNearby].some((seen) => seen && distanceKm(point, seen) <= OSM_CONFIRM_KM)) return undefined;
 
-  const [target, outlierKm] = consensus
-    ? [consensus, OUTLIER_KM]
+  const [target, outlierKm] = agreed
+    ? [agreed, OUTLIER_KM]
     : osm
       ? [osm, OUTLIER_KM]
       : [geocode, GEOCODE_OUTLIER_KM[point.type]];
   if (!target || distanceKm(point, target) <= outlierKm) return undefined;
 
-  const others = [consensus, osm, geocode].filter((other) => other !== target);
-  return isTrusted(point, target, others) ? target : undefined;
+  const nameAtOld = Math.min(...nameHits.map((hit) => distanceKm(point, hit)));
+  const nameAtTarget = Math.min(...nameHits.map((hit) => haversineKm(...target, ...hit)));
+  if (nameAtOld <= NAME_HIT_KM && nameAtOld < nameAtTarget) return undefined;
+  if (nameAtTarget <= NAME_HIT_KM && nameAtTarget < nameAtOld) return target;
+
+  const others = [agreed, osm, geocode].filter((other) => other !== target);
+  return isTrusted(target, others) ? target : undefined;
 }
 
 export function alignPointsToAddress<T extends ParcelPoint>(
@@ -102,6 +144,8 @@ export function alignPointsToAddress<T extends ParcelPoint>(
     else groups.set(key, [p]);
   }
 
+  const consensus = new Map([...groups].map(([key, group]) => [key, addressConsensus(group)]));
+
   return points.map((p) => {
     if (p.status !== 'active') return p;
     let position = sources.overrides?.[p.id];
@@ -110,13 +154,14 @@ export function alignPointsToAddress<T extends ParcelPoint>(
       const fullKey = geocodeKey(p);
       position = choosePosition(
         p,
-        consensusPosition(key ? groups.get(key)!.filter((q) => q.carrier !== p.carrier) : []),
+        key ? consensus.get(key) : undefined,
         {
           osmRef: sources.osmRef?.[p.id],
           osm: sources.osm?.[p.id],
           osmNearby: sources.osmNearby?.[p.id],
           geocode: fullKey ? sources.geocodes?.[fullKey] : undefined,
         },
+        sources.names?.[p.id] ?? [],
       );
     }
     return position ? { ...p, lat: position[0], lon: position[1] } : p;
@@ -140,6 +185,7 @@ export function readApiPoints(dataDir: string): Record<CarrierId, ApiParcelPoint
     ...matchOsmLockerPositions(points, pois),
     osm: readPositions(dataDir, 'osm'),
     geocodes: readPositions(dataDir, 'geocodes'),
+    names: readNameHits(dataDir),
   });
 
   const metas = new Map(CARRIER_IDS.map((carrier) => [carrier, readCarrierMeta(dataDir, carrier)]));
