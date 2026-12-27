@@ -455,7 +455,7 @@ export class ParcelMapController {
       }
     }
 
-    const positioned = spreadColocatedPoints(singles, zoom);
+    const positioned = spreadColocatedPoints(singles, rawZoom < 17 ? zoom : rawZoom);
     let elementToRefocus: HTMLElement | null = null;
 
     for (const { item: rec, displayLat, displayLon } of positioned) {

@@ -70,69 +70,86 @@ export interface PositionedPoint<T> {
   displayLon: number;
 }
 
-const COLOCATION_THRESHOLD_DEG = 0.00014; // ~15m latitude (~10m lon in Poland)
+const PIN_SLOT_WIDTH_PX = 33;
+const PIN_SLOT_HEIGHT_PX = 39;
+const SEARCH_STEP_PX = 6;
+const SEARCH_ANGLES = 24;
 
-/**
- * Fans out co-located unclustered points (e.g. multiple carriers inside one store)
- * into a non-overlapping deterministic ring at street zoom (`zoom >= 17`) without
- * mutating the underlying record coordinates or missing points across grid boundaries.
- */
-export function spreadColocatedPoints<T extends { lat: number; lon: number }>(
+function toWorldPixel(lat: number, lon: number, worldPx: number): [number, number] {
+  const sin = Math.sin((lat * Math.PI) / 180);
+  return [
+    ((lon + 180) / 360) * worldPx,
+    (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * worldPx,
+  ];
+}
+
+function fromWorldPixel(x: number, y: number, worldPx: number): [number, number] {
+  return [
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / worldPx))) * 180) / Math.PI,
+    (x / worldPx) * 360 - 180,
+  ];
+}
+
+export function spreadColocatedPoints<T extends { id: string; lat: number; lon: number }>(
   items: readonly T[],
   zoom: number,
 ): PositionedPoint<T>[] {
-  if (zoom < 17 || items.length < 2) {
-    return items.map((item) => ({ item, displayLat: item.lat, displayLon: item.lon }));
-  }
-
-  const visited = new Uint8Array(items.length);
-  const groups: number[][] = [];
-  const cosRef = Math.max(0.2, Math.cos((items[0]!.lat * Math.PI) / 180));
-  const threshSq = COLOCATION_THRESHOLD_DEG * COLOCATION_THRESHOLD_DEG;
-
-  for (let i = 0; i < items.length; i++) {
-    if (visited[i]) continue;
-    visited[i] = 1;
-    const seed = items[i]!;
-    const group = [i];
-    for (let j = i + 1; j < items.length; j++) {
-      if (visited[j]) continue;
-      const other = items[j]!;
-      const dLat = other.lat - seed.lat;
-      const dLon = (other.lon - seed.lon) * cosRef;
-      if (dLat * dLat + dLon * dLon <= threshSq) {
-        visited[j] = 1;
-        group.push(j);
-      }
-    }
-    if (group.length >= 2) groups.push(group);
-  }
-
   const out: PositionedPoint<T>[] = items.map((item) => ({
     item,
     displayLat: item.lat,
     displayLon: item.lon,
   }));
+  if (zoom < 17 || items.length < 2) return out;
 
   const worldPx = 256 * Math.pow(2, zoom);
+  const grid = new Map<string, [number, number][]>();
 
-  for (const indices of groups) {
-    const count = indices.length;
-    // Guarantee >= 34px chord separation between neighboring pin centers
-    const ringPx = Math.max(20, Math.ceil(34 / (2 * Math.sin(Math.PI / count))));
-    for (let k = 0; k < count; k++) {
-      const idx = indices[k]!;
-      const item = items[idx]!;
-      const angle = (2 * Math.PI * k) / count - Math.PI / 2;
-      const cosLat = Math.max(0.2, Math.cos((item.lat * Math.PI) / 180));
-      const dLon = ((Math.cos(angle) * ringPx) / worldPx) * 360;
-      const dLat = ((Math.sin(angle) * ringPx) / worldPx) * 360 * cosLat;
-      out[idx] = {
-        item,
-        displayLat: item.lat + dLat,
-        displayLon: item.lon + dLon,
-      };
+  const isFree = (x: number, y: number) => {
+    const col = Math.floor(x / PIN_SLOT_WIDTH_PX);
+    const row = Math.floor(y / PIN_SLOT_HEIGHT_PX);
+    for (let c = col - 1; c <= col + 1; c++) {
+      for (let r = row - 1; r <= row + 1; r++) {
+        for (const [px, py] of grid.get(`${c}:${r}`) ?? []) {
+          if (Math.abs(px - x) < PIN_SLOT_WIDTH_PX && Math.abs(py - y) < PIN_SLOT_HEIGHT_PX) {
+            return false;
+          }
+        }
+      }
     }
+    return true;
+  };
+
+  const occupy = (x: number, y: number) => {
+    const key = `${Math.floor(x / PIN_SLOT_WIDTH_PX)}:${Math.floor(y / PIN_SLOT_HEIGHT_PX)}`;
+    const cell = grid.get(key);
+    if (cell) cell.push([x, y]);
+    else grid.set(key, [[x, y]]);
+  };
+
+  const findSlot = (x: number, y: number): [number, number] => {
+    if (isFree(x, y)) return [x, y];
+    for (let radius = SEARCH_STEP_PX; ; radius += SEARCH_STEP_PX) {
+      for (let k = 0; k < SEARCH_ANGLES; k++) {
+        const angle = (2 * Math.PI * k) / SEARCH_ANGLES - Math.PI / 2;
+        const cx = x + Math.cos(angle) * radius;
+        const cy = y + Math.sin(angle) * radius;
+        if (isFree(cx, cy)) return [cx, cy];
+      }
+    }
+  };
+
+  const order = items
+    .map((_, idx) => idx)
+    .sort((a, b) => items[a]!.id.localeCompare(items[b]!.id));
+
+  for (const idx of order) {
+    const item = items[idx]!;
+    const [x, y] = toWorldPixel(item.lat, item.lon, worldPx);
+    const [slotX, slotY] = findSlot(x, y);
+    occupy(slotX, slotY);
+    if (slotX === x && slotY === y) continue;
+    const [displayLat, displayLon] = fromWorldPixel(slotX, slotY, worldPx);
+    out[idx] = { item, displayLat, displayLon };
   }
 
   return out;

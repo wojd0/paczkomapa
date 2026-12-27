@@ -315,6 +315,30 @@ describe('clustering helpers', () => {
     expect(street[5]?.displayLat).toBe(52.24);
     expect(pts[0]?.lat).toBe(52.23);
   });
+
+  it('never overlaps pins that sit farther apart than 15 m and ignores input order', () => {
+    const pts = [
+      makePoint({ id: 'a', lat: 50.01, lon: 20.0 }),
+      makePoint({ id: 'b', lat: 50.01, lon: 20.00025 }),
+      makePoint({ id: 'c', lat: 50.01, lon: 20.0001 }),
+      makePoint({ id: 'd', lat: 50.01012, lon: 20.00012 }),
+    ];
+    for (const zoom of [17, 17.5, 18, 19]) {
+      const worldPx = 256 * Math.pow(2, zoom);
+      const cosLat = Math.cos((50.01 * Math.PI) / 180);
+      const result = spreadColocatedPoints(pts, zoom);
+      for (const a of result) {
+        for (const b of result) {
+          if (a === b) continue;
+          const dx = Math.abs(((a.displayLon - b.displayLon) / 360) * worldPx);
+          const dy = Math.abs(((a.displayLat - b.displayLat) / 360 / cosLat) * worldPx);
+          expect(dx >= 32 || dy >= 38).toBe(true);
+        }
+      }
+      const reversed = spreadColocatedPoints([...pts].reverse(), zoom).reverse();
+      expect(reversed).toEqual(result);
+    }
+  });
 });
 
 describe('icons', () => {

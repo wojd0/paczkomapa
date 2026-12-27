@@ -64,7 +64,7 @@ export const CARRIER_PIN_THEME: Record<CarrierId, CarrierPinTheme> = {
     monogram: 'InP',
     lockerFontSize: 9.8,
     pudoFontSize: 9.1,
-    clusterColor: '#EAB308',
+    clusterColor: '#FACC15',
   },
   orlen: {
     bg: '#E30613',
@@ -95,7 +95,7 @@ export const CARRIER_PIN_THEME: Record<CarrierId, CarrierPinTheme> = {
     monogram: 'DPD',
     lockerFontSize: 8.9,
     pudoFontSize: 8.4,
-    clusterColor: '#52525B',
+    clusterColor: '#09090B',
   },
   gls: {
     bg: '#1D4ED8',
@@ -116,7 +116,7 @@ export const CARRIER_PIN_THEME: Record<CarrierId, CarrierPinTheme> = {
     italic: true,
     lockerFontSize: 9.0,
     pudoFontSize: 8.4,
-    clusterColor: '#F59E0B',
+    clusterColor: '#F97316',
   },
 };
 
@@ -226,7 +226,7 @@ export function renderClusterSvg(
 
   if (carriers.length === 1) {
     const color = CARRIER_PIN_THEME[carriers[0]!].clusterColor;
-    ringSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${color}" stroke-width="${strokeW}"/>`;
+    ringSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="${strokeW + 1.2}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}"/>`;
   } else if (carriers.length >= 2 && pointCount <= 12) {
     const circ = 2 * Math.PI * r;
     const segLen = circ / carriers.length;
@@ -234,7 +234,7 @@ export function renderClusterSvg(
       .map((id, idx) => {
         const color = CARRIER_PIN_THEME[id].clusterColor;
         const dashOffset = -(idx * segLen);
-        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-dasharray="${segLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-dasharray="${(segLen - 1.5).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
       })
       .join('');
     ringSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="${strokeW + 1.2}"/>${arcs}`;
