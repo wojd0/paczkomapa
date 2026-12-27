@@ -2,7 +2,9 @@
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>PaczkoMapa — wszystkie paczkomaty i punkty odbioru w Polsce</title>
     <meta
       name="description"
@@ -12,131 +14,245 @@
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2.5" fill="#0f172a" />
-            <path d="M3 10h18M9 10v10M15 10v10" stroke="#f8fafc" stroke-width="1.6" />
-            <circle cx="18" cy="7" r="1.5" fill="#eab308" />
+        <button
+          id="btn-brand-reset"
+          class="brand"
+          type="button"
+          title="Resetuj widok mapy, wyszukiwanie i filtry"
+          aria-label="Resetuj widok mapy, wyszukiwanie i filtry"
+        >
+          <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="pm-logo-pin" x1="6" y1="2" x2="30" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#FBBF24" />
+                <stop offset="1" stop-color="#F59E0B" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M18 2.2C10.5 2.2 4.4 8.2 4.4 15.6C4.4 24.4 15.1 32.6 17.1 34.1C17.6 34.5 18.4 34.5 18.9 34.1C20.9 32.6 31.6 24.4 31.6 15.6C31.6 8.2 25.5 2.2 18 2.2Z"
+              fill="url(#pm-logo-pin)"
+              stroke="#0F172A"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M18 8.3L25.6 12.2V19.9L18 23.8L10.4 19.9V12.2L18 8.3Z" fill="#0F172A" />
+            <path d="M18 8.3L25.6 12.2L18 16.1L10.4 12.2L18 8.3Z" fill="#1E293B" />
+            <path d="M10.4 12.2L18 16.1V23.8L10.4 19.9V12.2Z" fill="#0F172A" />
+            <path d="M25.6 12.2L18 16.1V23.8L25.6 19.9V12.2Z" fill="#334155" />
+            <path
+              d="M14.2 10.25L21.8 14.15V17.1"
+              stroke="#F8FAFC"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M18 16.1V23.8" stroke="#FBBF24" stroke-width="1.15" stroke-linecap="round" />
           </svg>
-          <div>
+          <span class="brand-text">
             <strong>PaczkoMapa</strong>
             <span class="brand-sub">paczkomapa.wojciech-duda.com</span>
-          </div>
-        </div>
+          </span>
+        </button>
 
         <div class="topbar-actions">
-          <button id="btn-status" class="status-pill" type="button" title="Szczegóły aktualności danych">
-            <span id="status-dot" class="dot dot-loading"></span>
-            <span id="status-text">Ładowanie danych…</span>
+          <button
+            id="btn-exports"
+            class="btn btn-outline btn-topbar btn-export-compact"
+            type="button"
+            title="Eksportuj punkty lub dodaj do map"
+            aria-label="Eksportuj punkty"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="M7.5 10.5L12 15l4.5-4.5" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            <span class="btn-label-desktop">Eksport</span>
           </button>
-          <button id="btn-exports" class="btn btn-primary" type="button">
-            Eksport / Dodaj do map
+          <button
+            id="btn-mobile-search"
+            class="btn btn-outline btn-topbar btn-icon-mobile mobile-only"
+            type="button"
+            title="Szukaj punktu lub adresu"
+            aria-label="Szukaj punktu lub adresu"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <line x1="16" y1="16" x2="21" y2="21" />
+            </svg>
           </button>
-          <button id="btn-sidebar-toggle" class="btn btn-ghost mobile-only" type="button" aria-label="Pokaż filtry">
-            Filtry
+          <button
+            id="btn-sidebar-toggle"
+            class="btn btn-outline btn-topbar mobile-only"
+            type="button"
+            aria-expanded="false"
+            aria-controls="sidebar"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+              <line x1="10" y1="17" x2="14" y2="17" />
+            </svg>
+            <span>Filtry</span>
+            <span id="filter-badge" class="filter-badge hidden"></span>
           </button>
         </div>
       </header>
 
       <main class="workspace">
-        <aside id="sidebar" class="sidebar">
-          <div class="panel-section">
-            <div class="search-wrap">
-              <input
-                id="search-input"
-                type="search"
-                placeholder="Szukaj kodu, miasta, ulicy, kodu pocztowego…"
-                autocomplete="off"
-                aria-label="Szukaj punktu odbioru"
-              />
-              <button id="btn-locate" class="icon-btn" type="button" title="Moja lokalizacja" aria-label="Moja lokalizacja">
-                ◎
+        <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+        <aside id="sidebar" class="sidebar" aria-label="Wyszukiwanie i filtry">
+          <div class="sidebar-mobile-head mobile-only">
+            <span class="sidebar-mobile-title">Szukaj i filtruj</span>
+            <button id="btn-sidebar-close" class="close-btn" type="button" aria-label="Zamknij panel filtrów">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="sidebar-scroll">
+            <div class="panel-section">
+              <div class="search-input-box">
+                <input
+                  id="search-input"
+                  type="search"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-autocomplete="list"
+                  aria-controls="search-results"
+                  placeholder="Kod, miasto, ulica, adres…"
+                  autocomplete="off"
+                  enterkeyhint="search"
+                  aria-label="Szukaj punktu odbioru, miasta lub adresu"
+                />
+                <button
+                  id="btn-search-clear"
+                  class="search-clear-btn hidden"
+                  type="button"
+                  aria-label="Wyczyść wyszukiwanie"
+                  title="Wyczyść"
+                >
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                  </svg>
+                </button>
+              </div>
+              <div id="search-results" class="search-results hidden" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+              <div id="search-status" class="search-status hidden" role="status" aria-live="polite"></div>
+              <button id="btn-nominatim" class="link-btn hidden" type="button"></button>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-label">Typ punktu</div>
+              <div class="segmented" role="group" aria-label="Typ punktu">
+                <button type="button" class="seg-btn active" data-type="all" aria-pressed="true">Wszystkie</button>
+                <button type="button" class="seg-btn" data-type="locker" aria-pressed="false" id="seg-locker">Automaty</button>
+                <button type="button" class="seg-btn" data-type="pudo" aria-pressed="false" id="seg-pudo">Punkty</button>
+              </div>
+              <label class="toggle-row">
+                <input id="toggle-247" type="checkbox" />
+                <span>Tylko czynne 24/7</span>
+              </label>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-head">
+                <span class="section-label">Przewoźnicy</span>
+                <span class="mini-links">
+                  <button id="btn-carriers-all" class="link-btn" type="button">Wszystkie</button>
+                  <span aria-hidden="true">·</span>
+                  <button id="btn-carriers-none" class="link-btn" type="button">Żadne</button>
+                </span>
+              </div>
+              <div id="carrier-list" class="carrier-list"></div>
+              <button id="btn-reset-filters" class="link-btn reset-filters-btn hidden" type="button">
+                Resetuj filtry
               </button>
             </div>
-            <div id="search-results" class="search-results hidden"></div>
-            <button id="btn-nominatim" class="link-btn hidden" type="button"></button>
+
+            <div class="panel-section stats-summary">
+              <div class="stats-line"><strong id="visible-count">0</strong> <span id="visible-label">punktów</span> w widoku</div>
+              <div class="muted small"><span id="filtered-total">0</span> <span id="filtered-label">punktów</span> pasuje do filtrów</div>
+              <button
+                id="btn-status"
+                class="status-inline-btn"
+                type="button"
+                title="Szczegóły aktualności danych"
+              >
+                <span id="status-dot" class="dot dot-loading"></span>
+                <span id="status-text">Wczytywanie danych…</span>
+                <span class="status-chevron" aria-hidden="true">›</span>
+              </button>
+            </div>
+
+            <footer class="sidebar-footer">
+              <div>
+                Kod: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0</a> ·
+                Dane: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0</a>
+              </div>
+              <div class="muted">
+                Otwartoźródłowe dane z publicznych źródeł przewoźników. Mapa © OpenStreetMap contributors.
+              </div>
+            </footer>
           </div>
 
-          <div class="panel-section">
-            <div class="section-label">Typ punktu</div>
-            <div class="segmented" role="group" aria-label="Typ punktu">
-              <button type="button" class="seg-btn active" data-type="all">Wszystkie</button>
-              <button type="button" class="seg-btn" data-type="locker">Automaty</button>
-              <button type="button" class="seg-btn" data-type="pudo">Punkty</button>
-            </div>
-            <label class="toggle-row">
-              <input id="toggle-247" type="checkbox" />
-              <span>Tylko czynne 24/7</span>
-            </label>
+          <div class="drawer-footer-cta mobile-only">
+            <button id="btn-drawer-apply" class="btn btn-primary" type="button">Pokaż punkty</button>
           </div>
-
-          <div class="panel-section">
-            <div class="section-head">
-              <span class="section-label">Przewoźnicy</span>
-              <span class="mini-links">
-                <button id="btn-carriers-all" class="link-btn" type="button">Wszystkie</button>
-                ·
-                <button id="btn-carriers-none" class="link-btn" type="button">Żadne</button>
-              </span>
-            </div>
-            <div id="carrier-list" class="carrier-list"></div>
-          </div>
-
-          <div class="panel-section">
-            <div class="section-label">Podkład mapy</div>
-            <div class="segmented" role="group" aria-label="Podkład mapy">
-              <button type="button" class="seg-btn active" data-basemap="osm">OpenStreetMap</button>
-              <button type="button" class="seg-btn" data-basemap="positron">Jasna (CARTO)</button>
-            </div>
-          </div>
-
-          <div class="panel-section stats-summary">
-            <div><strong id="visible-count">0</strong> punktów w widoku</div>
-            <div class="muted"><span id="filtered-total">0</span> pasuje do filtrów</div>
-          </div>
-
-          <footer class="sidebar-footer">
-            <div>
-              Kod: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0</a> ·
-              Dane: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0</a>
-            </div>
-            <div class="muted">
-              Otwartoźródłowe dane z publicznych źródeł przewoźników. Mapa © OpenStreetMap contributors.
-            </div>
-          </footer>
         </aside>
 
         <section class="map-stage">
           <div id="map"></div>
-          <div id="loading-overlay" class="loading-toast">Wczytywanie indeksów punktów…</div>
+          <div id="loading-overlay" class="loading-toast" role="status" aria-live="polite">Wczytywanie punktów…</div>
+          <div id="empty-filters-pill" class="empty-filters-pill hidden" role="status">
+            <span>Brak punktów dla wybranych filtrów</span>
+            <button id="btn-empty-reset" class="link-btn" type="button">Resetuj filtry</button>
+          </div>
+          <div id="map-toast" class="map-toast hidden" role="status" aria-live="polite"></div>
 
-          <article id="point-card" class="point-card hidden" aria-live="polite">
-            <button id="btn-close-card" class="close-btn" type="button" aria-label="Zamknij">×</button>
+          <article id="point-card" class="point-card hidden" aria-labelledby="point-card-title">
+            <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+            <button id="btn-close-card" class="close-btn" type="button" aria-label="Zamknij szczegóły punktu">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
+              </svg>
+            </button>
             <div id="point-card-content"></div>
           </article>
         </section>
       </main>
     </div>
 
-    <div id="modal-status" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-status-title">
-      <div class="modal-box modal-wide">
-        <div class="modal-header">
-          <h2 id="modal-status-title">Status źródeł i świeżość danych</h2>
-          <button class="close-btn" data-close-modal="modal-status" type="button" aria-label="Zamknij">×</button>
-        </div>
-        <div id="status-modal-body" class="modal-body"></div>
+    <dialog id="modal-status" class="modal-dialog" aria-labelledby="modal-status-title">
+      <div class="modal-header">
+        <h2 id="modal-status-title">Status źródeł i świeżość danych</h2>
+        <button class="close-btn" data-close-modal="modal-status" type="button" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
       </div>
-    </div>
+      <div id="status-modal-body" class="modal-body"></div>
+    </dialog>
 
-    <div id="modal-exports" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-exports-title">
-      <div class="modal-box modal-wide">
-        <div class="modal-header">
-          <h2 id="modal-exports-title">Dodaj punkty do swoich map i nawigacji</h2>
-          <button class="close-btn" data-close-modal="modal-exports" type="button" aria-label="Zamknij">×</button>
-        </div>
-        <div id="exports-modal-body" class="modal-body"></div>
+    <dialog id="modal-exports" class="modal-dialog" aria-labelledby="modal-exports-title">
+      <div class="modal-header">
+        <h2 id="modal-exports-title">Dodaj punkty do swoich map i nawigacji</h2>
+        <button class="close-btn" data-close-modal="modal-exports" type="button" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
       </div>
-    </div>
+      <div id="exports-modal-body" class="modal-body"></div>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

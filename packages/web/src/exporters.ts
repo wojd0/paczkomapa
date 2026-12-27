@@ -11,6 +11,23 @@ function escXml(raw: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function escHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escVCard(raw: string): string {
+  return raw
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -22,7 +39,7 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportViewportGeoJson(points: PointRecord[]): void {
+export function buildViewportGeoJson(points: readonly PointRecord[]): string {
   const features = points.map((p) => ({
     type: 'Feature',
     id: p.id,
@@ -41,15 +58,21 @@ export function exportViewportGeoJson(points: PointRecord[]): void {
       source: 'PaczkoMapa (ODbL-1.0)',
     },
   }));
-  const json = JSON.stringify({
+  return JSON.stringify({
     type: 'FeatureCollection',
     name: 'PaczkoMapa — widok',
     features,
   });
-  downloadBlob(new Blob([json], { type: 'application/geo+json;charset=utf-8' }), 'paczkomapa-widok.geojson');
 }
 
-export function exportViewportGpx(points: PointRecord[]): void {
+export function exportViewportGeoJson(points: PointRecord[]): void {
+  downloadBlob(
+    new Blob([buildViewportGeoJson(points)], { type: 'application/geo+json;charset=utf-8' }),
+    'paczkomapa-widok.geojson',
+  );
+}
+
+export function buildViewportGpx(points: readonly PointRecord[]): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="PaczkoMapa" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net">',
@@ -66,10 +89,17 @@ export function exportViewportGpx(points: PointRecord[]): void {
     lines.push('  </wpt>');
   }
   lines.push('</gpx>');
-  downloadBlob(new Blob([lines.join('\n')], { type: 'application/gpx+xml;charset=utf-8' }), 'paczkomapa-widok.gpx');
+  return lines.join('\n');
 }
 
-function buildKml(points: PointRecord[]): string {
+export function exportViewportGpx(points: PointRecord[]): void {
+  downloadBlob(
+    new Blob([buildViewportGpx(points)], { type: 'application/gpx+xml;charset=utf-8' }),
+    'paczkomapa-widok.gpx',
+  );
+}
+
+export function buildViewportKml(points: readonly PointRecord[]): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<kml xmlns="http://www.opengis.net/kml/2.2">',
@@ -77,7 +107,8 @@ function buildKml(points: PointRecord[]): string {
   ];
   for (const p of points) {
     const meta = CARRIER_META[p.carrier];
-    const desc = `${meta.name} (${p.type === 'locker' ? 'Automat' : 'Punkt'})<br/>Kod: ${p.external_id}${p.city ? `<br/>${p.postal} ${p.city}` : ''}<br/>Dane: PaczkoMapa (ODbL-1.0)`;
+    const cityLine = p.city ? `<br/>${escHtml(`${p.postal} ${p.city}`.trim())}` : '';
+    const desc = `${escHtml(meta.name)} (${p.type === 'locker' ? 'Automat' : 'Punkt'})<br/>Kod: ${escHtml(p.external_id)}${cityLine}<br/>Dane: PaczkoMapa (ODbL-1.0)`;
     lines.push('    <Placemark>');
     lines.push(`      <name>${escXml(p.name)}</name>`);
     lines.push(`      <description><![CDATA[${desc.replace(/\]\]>/g, ']]]]><![CDATA[>')}]]></description>`);
@@ -91,7 +122,7 @@ function buildKml(points: PointRecord[]): string {
 export function exportViewportKmz(points: PointRecord[]): { exported: number; truncated: boolean } {
   const limit = 2000;
   const subset = points.slice(0, limit);
-  const kmzBytes = zipSync({ 'doc.kml': new TextEncoder().encode(buildKml(subset)) }, { level: 6 });
+  const kmzBytes = zipSync({ 'doc.kml': new TextEncoder().encode(buildViewportKml(subset)) }, { level: 6 });
   downloadBlob(
     new Blob([kmzBytes as BlobPart], { type: 'application/vnd.google-earth.kmz' }),
     'paczkomapa-google-mymaps.kmz',
@@ -99,9 +130,12 @@ export function exportViewportKmz(points: PointRecord[]): { exported: number; tr
   return { exported: subset.length, truncated: points.length > limit };
 }
 
-export function exportViewportCsv(points: PointRecord[]): void {
+export function buildViewportCsv(points: readonly PointRecord[]): string {
   const esc = (v: string | number | boolean): string => {
-    const s = String(v);
+    let s = String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const rows = ['carrier,external_id,type,name,lat,lon,postal_code,city,is_24_7'];
@@ -112,10 +146,14 @@ export function exportViewportCsv(points: PointRecord[]): void {
         .join(','),
     );
   }
-  downloadBlob(new Blob([`\uFEFF${rows.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' }), 'paczkomapa-widok.csv');
+  return `\uFEFF${rows.join('\r\n')}\r\n`;
 }
 
-export function exportViewportVcf(points: PointRecord[]): { exported: number; truncated: boolean } {
+export function exportViewportCsv(points: PointRecord[]): void {
+  downloadBlob(new Blob([buildViewportCsv(points)], { type: 'text/csv;charset=utf-8' }), 'paczkomapa-widok.csv');
+}
+
+export function buildViewportVcf(points: readonly PointRecord[]): { text: string; exported: number; truncated: boolean } {
   const limit = 200;
   const subset = points.slice(0, limit);
   const cards = subset.map((p) => {
@@ -123,18 +161,24 @@ export function exportViewportVcf(points: PointRecord[]): { exported: number; tr
     return [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      `FN:${p.name}`,
-      `ORG:${meta.name}`,
-      `ADR;TYPE=WORK:;;;${p.city};;${p.postal};Polska`,
+      `FN:${escVCard(p.name)}`,
+      `ORG:${escVCard(meta.name)}`,
+      `ADR;TYPE=WORK:;;;${escVCard(p.city)};;${escVCard(p.postal)};Polska`,
       `GEO:${p.lat.toFixed(6)};${p.lon.toFixed(6)}`,
       `URL:https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}`,
-      `NOTE:${meta.name} (${p.external_id})`,
+      `NOTE:${escVCard(`${meta.name} (${p.external_id})`)}`,
       'END:VCARD',
     ].join('\r\n');
   });
-  downloadBlob(
-    new Blob([`${cards.join('\r\n')}\r\n`], { type: 'text/vcard;charset=utf-8' }),
-    'paczkomapa-apple.vcf',
-  );
-  return { exported: subset.length, truncated: points.length > limit };
+  return {
+    text: `${cards.join('\r\n')}\r\n`,
+    exported: subset.length,
+    truncated: points.length > limit,
+  };
+}
+
+export function exportViewportVcf(points: PointRecord[]): { exported: number; truncated: boolean } {
+  const { text, exported, truncated } = buildViewportVcf(points);
+  downloadBlob(new Blob([text], { type: 'text/vcard;charset=utf-8' }), 'paczkomapa-apple.vcf');
+  return { exported, truncated };
 }

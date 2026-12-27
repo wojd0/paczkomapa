@@ -1,79 +1,210 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import Supercluster from 'supercluster';
-import { CARRIER_META, type CarrierId, type PointRecord } from './types';
+import {
+  CARRIER_BIT,
+  CLUSTER_CONFIG,
+  clusterVisualSpec,
+  singleCarrierFromMask,
+  spreadColocatedPoints,
+} from './clustering';
+import { escapeHtml } from './format';
+import { ICON_LOCATE, renderClusterSvg, renderPointPinSvg, renderSearchPinSvg } from './icons';
+import type { GeocodedPlace } from './search';
+import type { CarrierId, PointRecord } from './types';
 
-interface ClusterProps {
+interface PointProps {
   recordIndex: number;
   carrier: CarrierId;
   type: 'locker' | 'pudo';
+}
+
+interface ClusterAccumProps {
+  carrierMask: number;
+}
+
+export type LocateState = 'idle' | 'locating' | 'found' | 'error';
+
+export interface VisiblePointsResult {
+  points: PointRecord[];
+  total: number;
+  truncated: boolean;
 }
 
 export interface MapControllerOptions {
   containerId: string;
   onSelectPoint: (record: PointRecord) => void;
   onViewportChange: (visibleCount: number) => void;
+  onMapClick?: () => void;
+  onMoveEnd?: (view: { lat: number; lon: number; zoom: number }) => void;
+  onLocateStateChange?: (state: LocateState, message?: string) => void;
 }
 
-const TILE_LAYERS = {
-  osm: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  },
-  positron: {
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
-  },
-} as const;
+export const POLAND_BOUNDS: L.LatLngBoundsExpression = [
+  [49.0, 14.1],
+  [54.85, 24.15],
+];
+
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+function shouldAnimate(): boolean {
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+class LocateControl extends L.Control {
+  private btn: HTMLButtonElement | null = null;
+  private onTrigger: () => void;
+
+  constructor(onTrigger: () => void) {
+    super({ position: 'topleft' });
+    this.onTrigger = onTrigger;
+  }
+
+  public override onAdd(): HTMLElement {
+    const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-locate');
+    const btn = L.DomUtil.create('button', 'leaflet-locate-btn', container) as HTMLButtonElement;
+    btn.type = 'button';
+    btn.title = 'Moja lokalizacja';
+    btn.setAttribute('aria-label', 'Moja lokalizacja');
+    btn.innerHTML = ICON_LOCATE;
+    L.DomEvent.disableClickPropagation(container);
+    L.DomEvent.disableScrollPropagation(container);
+    L.DomEvent.on(btn, 'click', (e) => {
+      L.DomEvent.preventDefault(e);
+      this.onTrigger();
+    });
+    this.btn = btn;
+    return container;
+  }
+
+  public setState(state: LocateState): void {
+    if (!this.btn) return;
+    this.btn.classList.toggle('is-locating', state === 'locating');
+    this.btn.classList.toggle('is-active', state === 'found');
+  }
+}
 
 export class ParcelMapController {
   private map: L.Map;
-  private tileLayer: L.TileLayer;
   private markerLayer = L.layerGroup();
-  private clusterIndex = new Supercluster<ClusterProps>({
-    radius: 52,
-    maxZoom: 17,
-    minPoints: 2,
+  private userLocationLayer = L.layerGroup();
+  private searchPinLayer = L.layerGroup();
+  private locateControl: LocateControl;
+  private pinIconCache = new Map<string, L.DivIcon>();
+  private searchPinIcon: L.DivIcon;
+  private clusterIndex = new Supercluster<PointProps, ClusterAccumProps>({
+    extent: CLUSTER_CONFIG.extent,
+    radius: CLUSTER_CONFIG.radius,
+    maxZoom: CLUSTER_CONFIG.maxZoom,
+    minPoints: CLUSTER_CONFIG.minPoints,
+    map: (props) => ({ carrierMask: CARRIER_BIT[props.carrier] }),
+    reduce: (acc, props) => {
+      acc.carrierMask |= props.carrierMask;
+    },
   });
   private currentRecords: PointRecord[] = [];
+  private selectedPointId: string | null = null;
   private onSelectPoint: (record: PointRecord) => void;
   private onViewportChange: (visibleCount: number) => void;
+  private onMapClick?: () => void;
+  private onMoveEnd?: (view: { lat: number; lon: number; zoom: number }) => void;
+  private onLocateStateChange?: (state: LocateState, message?: string) => void;
 
   constructor(options: MapControllerOptions) {
     this.onSelectPoint = options.onSelectPoint;
     this.onViewportChange = options.onViewportChange;
+    this.onMapClick = options.onMapClick;
+    this.onMoveEnd = options.onMoveEnd;
+    this.onLocateStateChange = options.onLocateStateChange;
+
+    this.searchPinIcon = L.divIcon({
+      html: renderSearchPinSvg(),
+      className: 'pm-div-icon pm-search-icon',
+      iconSize: [30, 38],
+      iconAnchor: [15, 37],
+      tooltipAnchor: [0, -34],
+    });
 
     this.map = L.map(options.containerId, {
-      center: [52.069, 19.48],
-      zoom: 6,
       minZoom: 5,
       maxZoom: 19,
+      zoomSnap: 0.5,
+      zoomDelta: 1,
       preferCanvas: true,
     });
 
-    this.tileLayer = L.tileLayer(TILE_LAYERS.osm.url, {
-      attribution: TILE_LAYERS.osm.attribution,
+    this.map.fitBounds(POLAND_BOUNDS, { padding: [8, 8], animate: false });
+
+    L.tileLayer(OSM_TILE_URL, {
+      attribution: OSM_ATTRIBUTION,
       maxZoom: 19,
     }).addTo(this.map);
 
+    this.locateControl = new LocateControl(() => this.locateUser());
+    this.locateControl.addTo(this.map);
+
+    this.userLocationLayer.addTo(this.map);
     this.markerLayer.addTo(this.map);
+    this.searchPinLayer.addTo(this.map);
 
-    this.map.on('moveend zoomend', () => this.renderViewport());
-  }
+    this.map.on('moveend', () => {
+      this.renderViewport();
+      const center = this.map.getCenter();
+      this.onMoveEnd?.({
+        lat: center.lat,
+        lon: center.lng,
+        zoom: this.map.getZoom(),
+      });
+    });
 
-  public setBasemap(kind: 'osm' | 'positron'): void {
-    this.tileLayer.remove();
-    const cfg = TILE_LAYERS[kind];
-    this.tileLayer = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: 19,
-    }).addTo(this.map);
+    this.map.on('dragstart', () => {
+      this.locateControl.setState('idle');
+      this.onLocateStateChange?.('idle');
+    });
+
+    this.map.on('click', () => {
+      this.onMapClick?.();
+    });
+
+    this.map.on('locationfound', (e: L.LocationEvent) => {
+      this.locateControl.setState('found');
+      this.userLocationLayer.clearLayers();
+      const radius = Math.min(e.accuracy, 5000);
+      L.circle(e.latlng, {
+        radius,
+        color: '#2563eb',
+        weight: 1.5,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.14,
+        interactive: false,
+      }).addTo(this.userLocationLayer);
+      L.marker(e.latlng, {
+        icon: L.divIcon({
+          html: '<div class="user-location-dot"></div>',
+          className: 'pm-div-icon',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        }),
+        interactive: false,
+      }).addTo(this.userLocationLayer);
+      this.onLocateStateChange?.('found');
+    });
+
+    this.map.on('locationerror', (e: L.ErrorEvent) => {
+      this.locateControl.setState('error');
+      const message =
+        e.code === 1
+          ? 'Brak zgody na udostępnienie lokalizacji.'
+          : 'Nie udało się ustalić Twojej lokalizacji.';
+      this.onLocateStateChange?.('error', message);
+    });
   }
 
   public setPoints(records: PointRecord[]): void {
     this.currentRecords = records;
-    const features: Supercluster.PointFeature<ClusterProps>[] = records.map((rec, idx) => ({
+    const features: Supercluster.PointFeature<PointProps>[] = records.map((rec, idx) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [rec.lon, rec.lat] },
       properties: {
@@ -86,96 +217,275 @@ export class ParcelMapController {
     this.renderViewport();
   }
 
-  public getVisiblePoints(limit = 50_000): PointRecord[] {
+  public setSelectedPoint(id: string | null): void {
+    if (this.selectedPointId === id) return;
+    this.selectedPointId = id;
+    this.renderViewport();
+  }
+
+  public countVisiblePoints(): number {
     const b = this.map.getBounds();
     const minLon = b.getWest();
     const maxLon = b.getEast();
     const minLat = b.getSouth();
     const maxLat = b.getNorth();
-    const out: PointRecord[] = [];
+    let count = 0;
     for (const r of this.currentRecords) {
       if (r.lat >= minLat && r.lat <= maxLat && r.lon >= minLon && r.lon <= maxLon) {
-        out.push(r);
-        if (out.length >= limit) break;
+        count++;
       }
     }
-    return out;
+    return count;
   }
 
-  public flyToPoint(lat: number, lon: number, zoom = 16): void {
-    this.map.setView([lat, lon], zoom, { animate: true });
+  public getVisiblePointsResult(limit = 50_000): VisiblePointsResult {
+    const b = this.map.getBounds();
+    const minLon = b.getWest();
+    const maxLon = b.getEast();
+    const minLat = b.getSouth();
+    const maxLat = b.getNorth();
+    const inView: PointRecord[] = [];
+    for (const r of this.currentRecords) {
+      if (r.lat >= minLat && r.lat <= maxLat && r.lon >= minLon && r.lon <= maxLon) {
+        inView.push(r);
+      }
+    }
+    const total = inView.length;
+    if (total <= limit) {
+      return { points: inView, total, truncated: false };
+    }
+    // Keep the points nearest the current map center instead of arbitrary carrier order.
+    const center = this.map.getCenter();
+    const cLat = center.lat;
+    const cLon = center.lng;
+    const cosLat = Math.max(0.2, Math.cos((cLat * Math.PI) / 180));
+    inView.sort((a, bPt) => {
+      const da = (a.lat - cLat) ** 2 + ((a.lon - cLon) * cosLat) ** 2;
+      const db = (bPt.lat - cLat) ** 2 + ((bPt.lon - cLon) * cosLat) ** 2;
+      return da - db;
+    });
+    return { points: inView.slice(0, limit), total, truncated: true };
+  }
+
+  public getViewState(): { lat: number; lon: number; zoom: number } {
+    const center = this.map.getCenter();
+    return { lat: center.lat, lon: center.lng, zoom: this.map.getZoom() };
+  }
+
+  public setViewImmediate(lat: number, lon: number, zoom: number): void {
+    this.map.setView([lat, lon], zoom, { animate: false });
+  }
+
+  public flyToPoint(lat: number, lon: number, zoom = 17): void {
+    this.map.setView([lat, lon], zoom, { animate: shouldAnimate() });
+  }
+
+  public ensurePointVisible(
+    lat: number,
+    lon: number,
+    paddingBottomRight: [number, number],
+    paddingTopLeft: [number, number] = [56, 60],
+  ): void {
+    this.map.panInside([lat, lon], {
+      paddingTopLeft,
+      paddingBottomRight,
+      animate: shouldAnimate(),
+    });
+  }
+
+  public fitBBox(bbox: [[number, number], [number, number]], maxZoom = 15): void {
+    this.map.fitBounds(bbox, {
+      padding: [36, 36],
+      maxZoom,
+      animate: shouldAnimate(),
+    });
+  }
+
+  public showSearchLocation(place: GeocodedPlace): void {
+    this.searchPinLayer.clearLayers();
+    const marker = L.marker([place.lat, place.lon], {
+      icon: this.searchPinIcon,
+      zIndexOffset: 900,
+    });
+    const shortLabel = place.displayName.split(',').slice(0, 2).join(', ');
+    marker.bindTooltip(escapeHtml(shortLabel), {
+      direction: 'top',
+      className: 'search-pin-tooltip',
+      offset: [0, -2],
+    });
+    marker.addTo(this.searchPinLayer);
+
+    if (place.bbox) {
+      this.map.fitBounds(place.bbox, {
+        maxZoom: 17,
+        padding: [40, 40],
+        animate: shouldAnimate(),
+      });
+    } else {
+      this.map.setView([place.lat, place.lon], 17, { animate: shouldAnimate() });
+    }
+  }
+
+  public clearSearchLocation(): void {
+    this.searchPinLayer.clearLayers();
+  }
+
+  public resetView(): void {
+    this.selectedPointId = null;
+    this.searchPinLayer.clearLayers();
+    this.userLocationLayer.clearLayers();
+    this.locateControl.setState('idle');
+    this.onLocateStateChange?.('idle');
+    this.map.stopLocate();
+    this.map.stop();
+    this.map.fitBounds(POLAND_BOUNDS, { padding: [8, 8], animate: shouldAnimate() });
+    this.renderViewport();
   }
 
   public locateUser(): void {
-    this.map.locate({ setView: true, maxZoom: 15 });
+    this.locateControl.setState('locating');
+    this.onLocateStateChange?.('locating');
+    this.map.locate({
+      setView: true,
+      maxZoom: 15,
+      enableHighAccuracy: false,
+      timeout: 10_000,
+    });
   }
 
   public invalidateSize(): void {
     this.map.invalidateSize();
   }
 
+  private getPointIcon(carrier: CarrierId, type: 'locker' | 'pudo', selected: boolean): L.DivIcon {
+    const key = `${carrier}:${type}:${selected ? 1 : 0}`;
+    const cached = this.pinIconCache.get(key);
+    if (cached) return cached;
+    const isLocker = type === 'locker';
+    const icon = L.divIcon({
+      html: renderPointPinSvg(carrier, type, selected),
+      className: 'pm-div-icon',
+      iconSize: isLocker ? [32, 38] : [30, 36],
+      iconAnchor: isLocker ? [16, 37] : [15, 35],
+    });
+    this.pinIconCache.set(key, icon);
+    return icon;
+  }
+
+  private bindMarkerActivateKey(marker: L.Marker, handler: () => void): void {
+    const el = marker.getElement();
+    if (!el) return;
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        handler();
+      }
+    });
+  }
+
   private renderViewport(): void {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const focusedPointId = prevFocus?.dataset?.['pmPointId'] ?? null;
+
     this.markerLayer.clearLayers();
     if (this.currentRecords.length === 0) {
       this.onViewportChange(0);
       return;
     }
 
-    const bounds = this.map.getBounds();
-    const zoom = Math.round(this.map.getZoom());
+    const padded = this.map.getBounds().pad(0.15);
+    const rawZoom = this.map.getZoom();
+    const zoom =
+      rawZoom >= 16.25 && rawZoom < 17
+        ? 16
+        : Math.min(19, Math.max(0, Math.round(rawZoom)));
     const bbox: [number, number, number, number] = [
-      Math.max(-180, bounds.getWest()),
-      Math.max(-85, bounds.getSouth()),
-      Math.min(180, bounds.getEast()),
-      Math.min(85, bounds.getNorth()),
+      Math.max(-180, padded.getWest()),
+      Math.max(-85, padded.getSouth()),
+      Math.min(180, padded.getEast()),
+      Math.min(85, padded.getNorth()),
     ];
 
     const clusters = this.clusterIndex.getClusters(bbox, zoom);
-    let visiblePoints = 0;
+    const singles: PointRecord[] = [];
 
     for (const feature of clusters) {
       const [lon, lat] = feature.geometry.coordinates as [number, number];
       const props = feature.properties as
-        | { cluster: true; cluster_id: number; point_count: number; point_count_abbreviated: string }
-        | (ClusterProps & { cluster?: false });
+        | {
+            cluster: true;
+            cluster_id: number;
+            point_count: number;
+            point_count_abbreviated: string;
+            carrierMask?: number;
+          }
+        | (PointProps & { cluster?: false });
 
       if (props.cluster) {
-        visiblePoints += props.point_count;
-        const count = props.point_count;
-        const sizeClass = count >= 1000 ? 'cluster-lg' : count >= 100 ? 'cluster-md' : 'cluster-sm';
+        const carrierMask = props.carrierMask ?? 0;
+        const singleCarrier = singleCarrierFromMask(carrierMask);
+        const spec = clusterVisualSpec(props.point_count, singleCarrier);
         const icon = L.divIcon({
-          html: `<div class="cluster-marker ${sizeClass}"><span>${props.point_count_abbreviated}</span></div>`,
-          className: 'pm-div-icon',
-          iconSize: count >= 1000 ? [48, 48] : count >= 100 ? [40, 40] : [32, 32],
+          html: renderClusterSvg(spec.size, spec.label, spec.tier, carrierMask, props.point_count),
+          className: 'pm-div-icon pm-cluster-icon',
+          iconSize: [spec.size, spec.size],
+          iconAnchor: [spec.size / 2, spec.size / 2],
         });
-        const marker = L.marker([lat, lon], { icon });
-        marker.on('click', () => {
-          const nextZoom = Math.min(this.clusterIndex.getClusterExpansionZoom(props.cluster_id), 18);
-          this.map.setView([lat, lon], nextZoom, { animate: true });
+        const marker = L.marker([lat, lon], {
+          icon,
+          title: `${props.point_count.toLocaleString('pl-PL')} punktów — kliknij, aby przybliżyć`,
+        });
+        const expand = () => {
+          const nextZoom = Math.min(
+            Math.max(this.clusterIndex.getClusterExpansionZoom(props.cluster_id), zoom + 1),
+            18,
+          );
+          this.map.setView([lat, lon], nextZoom, { animate: shouldAnimate() });
+        };
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          expand();
         });
         marker.addTo(this.markerLayer);
+        this.bindMarkerActivateKey(marker, expand);
       } else {
-        visiblePoints += 1;
         const rec = this.currentRecords[props.recordIndex];
-        if (!rec) continue;
-        const meta = CARRIER_META[rec.carrier];
-        const shape = rec.type === 'locker' ? 'rect' : 'circle';
-        const svg =
-          shape === 'rect'
-            ? `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="${meta.color}" stroke="#ffffff" stroke-width="2"/><path d="M8 9h8M8 13h8M12 9v8" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>`
-            : `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="${meta.color}" stroke="#ffffff" stroke-width="2"/><circle cx="11" cy="11" r="3" fill="#ffffff"/></svg>`;
-        const icon = L.divIcon({
-          html: svg,
-          className: 'pm-div-icon',
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
-        });
-        const marker = L.marker([lat, lon], { icon, title: rec.name });
-        marker.on('click', () => this.onSelectPoint(rec));
-        marker.addTo(this.markerLayer);
+        if (rec) singles.push(rec);
       }
     }
 
-    this.onViewportChange(visiblePoints);
+    const positioned = spreadColocatedPoints(singles, zoom);
+    let elementToRefocus: HTMLElement | null = null;
+
+    for (const { item: rec, displayLat, displayLon } of positioned) {
+      const isSelected = rec.id === this.selectedPointId;
+      const icon = this.getPointIcon(rec.carrier, rec.type, isSelected);
+      const marker = L.marker([displayLat, displayLon], {
+        icon,
+        title: rec.name,
+        zIndexOffset: isSelected ? 1000 : rec.type === 'locker' ? 10 : 0,
+      });
+      const activate = () => this.onSelectPoint(rec);
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        activate();
+      });
+      marker.addTo(this.markerLayer);
+      const el = marker.getElement();
+      if (el) {
+        el.dataset['pmPointId'] = rec.id;
+        if (focusedPointId && rec.id === focusedPointId) {
+          elementToRefocus = el;
+        }
+      }
+      this.bindMarkerActivateKey(marker, activate);
+    }
+
+    if (elementToRefocus) {
+      elementToRefocus.focus({ preventScroll: true });
+    }
+
+    this.onViewportChange(this.countVisiblePoints());
   }
 }
