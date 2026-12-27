@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -83,6 +83,8 @@ describe('exporters', () => {
 
     const kml = toKml([pt]);
     expect(kml).toContain('<Placemark>');
+    expect(kml).toContain('&lt;WAW1&gt; &amp; &quot;Żółć&quot;');
+    expect(kml).not.toContain('\u0007');
     expect(kml).toContain('last_scanned_at');
     const kmz = buildKmz(kml);
     const unzipped = unzipSync(kmz);
@@ -94,7 +96,7 @@ describe('exporters', () => {
     expect(osm).not.toContain('action="modify"');
   });
 
-  it('chunks Google My Maps KMZ strictly under 2,000 points per file', () => {
+  it('chunks Google My Maps KMZ at most 2,000 points per file', () => {
     const dir = mkdtempSync(join(tmpdir(), 'paczkomapa-kmz-'));
     dirs.push(dir);
     const pts = Array.from({ length: 4_500 }, (_, i) => makePoint(i));
@@ -221,5 +223,69 @@ describe('exporters', () => {
       new Uint8Array(readFileSync(join(outDir, 'exports', 'inpost', 'inpost-lockers-osm.geojson.zip'))),
     );
     expect(Object.keys(unzippedGj)).toEqual(['inpost-lockers-osm.geojson']);
+  });
+
+  it('excludes inactive points from compact index, shards, and manifest counts', () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'paczkomapa-data-inactive-'));
+    const outDir = mkdtempSync(join(tmpdir(), 'paczkomapa-out-inactive-'));
+    dirs.push(dataDir, outDir);
+
+    const t1 = '2026-12-20T18:00:00.000Z';
+    const merged = mergeCarrierPoints(
+      [],
+      [
+        {
+          carrier: 'inpost',
+          external_id: 'WAW01',
+          type: 'locker',
+          status: 'active',
+          name: 'InPost WAW01',
+          lat: 52.2297,
+          lon: 21.0122,
+          address: { city: 'Warszawa', postal_code: '00-001' },
+          is_24_7: true,
+          details_enriched: true,
+        },
+        {
+          carrier: 'inpost',
+          external_id: 'XXX01I',
+          type: 'locker',
+          status: 'inactive',
+          name: 'InPost Test Inactive',
+          lat: 49.0274,
+          lon: 14.07452,
+          address: { city: 'Skawina', postal_code: '32-050' },
+          is_24_7: false,
+          details_enriched: true,
+        },
+      ],
+      t1,
+    );
+    writeCarrierPoints(dataDir, 'inpost', merged.points);
+    const meta = readCarrierMeta(dataDir, 'inpost');
+    meta.last_status = 'ok';
+    meta.last_success_at = t1;
+    meta.last_scan_finished_at = t1;
+    meta.total_active = merged.counts.total_active;
+    meta.total_inactive = merged.counts.total_inactive;
+    meta.lockers_active = merged.counts.lockers_active;
+    writeCarrierMeta(dataDir, meta);
+
+    const result = buildStaticBundle(dataDir, outDir, { nowIso: t1, generateExports: true });
+    expect(result.globalMeta.total_active).toBe(1);
+    expect(result.manifest.carriers[0]?.active_count).toBe(1);
+
+    const compact = JSON.parse(
+      readFileSync(join(outDir, 'data', 'index', 'inpost.compact.json'), 'utf8'),
+    ) as CompactCarrierIndex;
+    expect(compact.rows.map((r) => r[0])).toEqual(['WAW01']);
+
+    const shardDir = join(outDir, 'api', 'v1', 'shards', 'inpost');
+    const shardFiles = readdirSync(shardDir).filter((f) => f.endsWith('.json'));
+    expect(shardFiles.length).toBeGreaterThanOrEqual(1);
+    for (const file of shardFiles) {
+      const shard = JSON.parse(readFileSync(join(shardDir, file), 'utf8')) as Record<string, ApiParcelPoint>;
+      expect(shard['XXX01I']).toBeUndefined();
+    }
   });
 });

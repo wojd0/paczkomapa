@@ -4,6 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 import {
   CARRIER_IDS,
   CARRIER_INFO,
+  detectIs247,
   readCarrierMeta,
   readCarrierPoints,
   rebuildGlobalMeta,
@@ -62,7 +63,7 @@ export function buildCompactIndex(
   const rows: CompactPointRow[] = [];
 
   for (const p of points) {
-    if (p.status === 'removed') continue;
+    if (p.status !== 'active') continue;
     let cityIdx = -1;
     const city = p.address.city;
     if (city) {
@@ -78,7 +79,7 @@ export function buildCompactIndex(
     const latE5 = Math.round(p.lat * 100_000);
     const lonE5 = Math.round(p.lon * 100_000);
     const typeNum: 0 | 1 = p.type === 'locker' ? 0 : 1;
-    const is247: 0 | 1 = p.is_24_7 ? 1 : 0;
+    const is247: 0 | 1 = (p.opening_hours ? detectIs247(p.opening_hours) : Boolean(p.is_24_7)) ? 1 : 0;
     rows.push([
       p.external_id,
       latE5,
@@ -187,7 +188,7 @@ export function buildStaticBundle(
     const meta = readCarrierMeta(dataDir, carrier);
     const rawPoints = readCarrierPoints(dataDir, carrier);
     const apiPoints: ApiParcelPoint[] = rawPoints.map((p) => withLastScannedAt(p, meta));
-    const activePoints = apiPoints.filter((p) => p.status !== 'removed');
+    const activePoints = apiPoints.filter((p) => p.status === 'active');
     const lockers = activePoints.filter((p) => p.type === 'locker');
 
     // Compact map index

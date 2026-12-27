@@ -174,13 +174,34 @@ export function computeContentHash(point: RawScrapedPoint): string {
 export function detectIs247(hours: string | null | undefined): boolean {
   if (!hours) return false;
   const lower = hours.toLowerCase();
+  if (/nieczynn|zamkni/.test(lower)) return false;
+
+  const fullRangeRe = /(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/g;
+  let match: RegExpExecArray | null;
+  while ((match = fullRangeRe.exec(lower)) !== null) {
+    const start = match[1]!.padStart(5, '0');
+    const end = match[2]!.padStart(5, '0');
+    if (start !== '00:00' || (end !== '23:59' && end !== '24:00' && end !== '00:00')) {
+      return false;
+    }
+  }
+
+  const shortRangeRe = /(?<![:\d-])(\d{1,2})\s*[-–]\s*(\d{1,2})(?![:\d-])/g;
+  while ((match = shortRangeRe.exec(lower)) !== null) {
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+    if (start === 24 && end === 7) continue;
+    if (start !== 0 || (end !== 24 && end !== 23 && end !== 0)) {
+      return false;
+    }
+  }
+
   return (
     lower.includes('24/7') ||
     lower.includes('24h') ||
     lower.includes('24 h') ||
     lower.includes('całodob') ||
     lower.includes('calodob') ||
-    lower.includes('00:00-23:59') ||
-    lower.includes('00:00-24:00')
+    /00:00\s*[-–]\s*(?:23:59|24:00|00:00)/.test(lower)
   );
 }

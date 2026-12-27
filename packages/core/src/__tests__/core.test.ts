@@ -62,6 +62,12 @@ describe('normalize utilities', () => {
     expect(detectIs247('24/7')).toBe(true);
     expect(detectIs247('całodobowy')).toBe(true);
     expect(detectIs247('pon-pt 09:00-17:00')).toBe(false);
+    expect(
+      detectIs247('dni robocze: Pon.: 06:00-23:00 Wt.: 06:00-23:00; soboty: 06:00-23:00; niedziele i święta: 24h;'),
+    ).toBe(false);
+    expect(detectIs247('PN-SB 07-22')).toBe(false);
+    expect(detectIs247('Pn-Pt:00:00-24:00, So:00:00-24:00, Nd:00:00-24:00')).toBe(true);
+    expect(detectIs247('dni robocze: Pon.: 24h Wt.: 24h; soboty: 24h; niedziele i święta: 24h;')).toBe(true);
   });
 
   it('produces identical content hashes independent of key order', () => {

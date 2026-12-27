@@ -48,7 +48,7 @@ Znaczenie pól czasowych:
 
 ## 1. Statyczne API (Cloudflare / CDN)
 
-Generowane przez `pnpm build-web-data`:
+Generowane przez `pnpm build-web-data` (zawierają wyłącznie punkty ze statusem `active`):
 
 - `GET /api/v1/meta.json` — globalny status, liczba aktywnych punktów, `last_scan_at`, statystyki przewoźników.
 - `GET /api/v1/carriers.json` — lista przewoźników z kolorami, statusem, URL-ami indeksów i shardów.
