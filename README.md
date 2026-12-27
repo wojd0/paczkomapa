@@ -16,6 +16,7 @@ Agregator lokalizacji paczkomatów i punktów odbioru w Polsce z automatyczną a
 ## Działanie projektu
 
 - **Pobieranie i przechowywanie danych:** dane każdego przewoźnika trafiają do pliku `data/carriers/<carrier>.jsonl` z polami `created_at`, `updated_at` (na podstawie skrótu `content_hash`) i `removed_at`. Daty ostatnich skanów i statystyki zmian zapisywane są w `data/meta.json` oraz `data/carriers/<carrier>.meta.json` i dołączane jako `last_scanned_at` w API oraz eksportach.
+- **Uzupełnianie z OpenStreetMap:** `scrape` pobiera też punkty z OSM (Overpass) do `data/osm/pois.jsonl` (opcja `--no-osm` to wyłącza). Dane przewoźnika są zawsze nadrzędne: OSM wypełnia tylko puste pola (adres, opis miejsca, godziny, dostępność), a pliki `data/carriers/` pozostają bez zmian. Uzupełnione pola są oznaczone w polu `osm` (`id`, `fields`).
 - **API i strona WWW:** polecenie `build-site` generuje statyczne API v1 (shardy i indeksy), paczki eksportowe oraz aplikację webową (Leaflet + OpenStreetMap). Serwer `serve` udostępnia dodatkowo dynamiczne REST API (Hono).
 - **Eksporty mapowe:**
   - `.kmz` — podzielone na warstwy ≤ 2 000 punktów i < 5 MB (Google My Maps)

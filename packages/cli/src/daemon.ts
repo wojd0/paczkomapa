@@ -77,6 +77,7 @@ export async function runDaemon(options: DaemonOptions): Promise<void> {
     console.log(`[daemon] starting scrape cycle (${reason}) at ${new Date().toISOString()}`);
     try {
       const result = await runScrapers({
+        refreshOsm: true,
         dataDir: options.dataDir,
         carriers: options.carriers,
         enrichBudget: options.enrichBudget,

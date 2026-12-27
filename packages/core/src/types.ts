@@ -134,6 +134,28 @@ export interface ParcelPoint extends Omit<RawScrapedPoint, 'status'> {
 export interface ApiParcelPoint extends ParcelPoint {
   /** Injected from carrier scan metadata at read/export time to prevent daily git churn. */
   last_scanned_at: string | null;
+  osm?: { id: string; fields: OsmFillField[] };
+}
+
+export type OsmFillField =
+  | 'street'
+  | 'building'
+  | 'city'
+  | 'postal_code'
+  | 'location_description'
+  | 'opening_hours'
+  | 'wheelchair_accessible';
+
+export interface OsmPoi {
+  id: string;
+  lat: number;
+  lon: number;
+  type: PointType;
+  carriers: Partial<Record<CarrierId, string | null>>;
+  address?: PointAddress;
+  location_description?: string;
+  opening_hours?: string;
+  wheelchair_accessible?: boolean;
 }
 
 export interface CarrierDiffStats {

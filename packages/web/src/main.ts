@@ -579,6 +579,20 @@ class PaczkoMapaApp {
       }
     }
 
+    const osmLabels: Record<string, string> = {
+      street: 'adres',
+      building: 'adres',
+      city: 'adres',
+      postal_code: 'adres',
+      location_description: 'opis miejsca',
+      opening_hours: 'godziny otwarcia',
+      wheelchair_accessible: 'dostępność',
+    };
+    const osmFields = [...new Set((detail?.osm?.fields ?? []).map((f) => osmLabels[f] ?? f))];
+    const osmHtml = detail?.osm
+      ? `<div class="muted small point-row">Uzupełnione z <a href="https://www.openstreetmap.org/${escapeHtml(detail.osm.id)}" target="_blank" rel="noopener">OpenStreetMap</a>: ${escapeHtml(osmFields.join(', '))}</div>`
+      : '';
+
     body.innerHTML = `
       <div class="point-head">
         ${renderCarrierBadgeSvg(rec.carrier)}
@@ -597,6 +611,7 @@ class PaczkoMapaApp {
       ${showPartner ? `<div class="point-row"><strong>Partner:</strong> ${escapeHtml(detail!.partner!)}</div>` : ''}
       ${detail?.location_description ? `<div class="point-row"><strong>Lokalizacja:</strong> ${escapeHtml(detail.location_description)}</div>` : ''}
       ${hoursHtml}
+      ${osmHtml}
       ${failed ? '<div class="muted small point-row">Nie udało się pobrać pełnych szczegółów punktu.</div>' : ''}
 
       <details class="freshness-details">

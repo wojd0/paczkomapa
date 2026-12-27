@@ -1,6 +1,7 @@
 export * from './types.js';
 export * from './http.js';
 export * from './runner.js';
+export * from './osm.js';
 export { parseInPostItem, inpostScraper } from './carriers/inpost.js';
 export { parseOrlenXml, orlenScraper } from './carriers/orlen.js';
 export { parsePocztaCsvBuffer, parsePocztaZip, pocztaPolskaScraper } from './carriers/poczta_polska.js';

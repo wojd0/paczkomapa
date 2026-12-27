@@ -6,10 +6,10 @@ import {
   CARRIER_INFO,
   detectIs247,
   readCarrierMeta,
-  readCarrierPoints,
+  readApiPoints,
+  readOsmPois,
   rebuildGlobalMeta,
   shardBucketForId,
-  withLastScannedAt,
   type ApiParcelPoint,
   type CarrierId,
   type GlobalMeta,
@@ -183,11 +183,11 @@ export function buildStaticBundle(
 
   const manifestEntries: ExportManifestEntry[] = [];
   let totalShards = 0;
+  const osmPois = readOsmPois(dataDir);
 
   for (const carrier of CARRIER_IDS) {
     const meta = readCarrierMeta(dataDir, carrier);
-    const rawPoints = readCarrierPoints(dataDir, carrier);
-    const apiPoints: ApiParcelPoint[] = rawPoints.map((p) => withLastScannedAt(p, meta));
+    const apiPoints = readApiPoints(dataDir, carrier, osmPois);
     const activePoints = apiPoints.filter((p) => p.status === 'active');
     const lockers = activePoints.filter((p) => p.type === 'locker');
 

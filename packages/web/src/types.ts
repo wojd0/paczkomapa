@@ -78,6 +78,7 @@ export interface ApiParcelPoint {
   updated_at: string;
   removed_at: string | null;
   last_scanned_at: string | null;
+  osm?: { id: string; fields: string[] };
 }
 
 export interface CarrierScanMeta {

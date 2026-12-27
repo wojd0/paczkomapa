@@ -52,6 +52,7 @@ program
   .option('--carrier <ids>', 'Lista przewoźników rozdzielona przecinkami')
   .option('--enrich-budget <n>', 'Limit wzbogacania szczegółów dla DPD/GLS na przebieg', '5000')
   .option('--dhl-enrich-budget <n>', 'Limit wzbogacania szczegółów dla DHL na przebieg', '250')
+  .option('--no-osm', 'Nie odświeżaj uzupełniających danych z OpenStreetMap')
   .option('--force', 'Pomiń zabezpieczenie przed nagłym spadkiem liczby punktów (<50%)', false)
   .action(async (opts) => {
     const dataDir = resolve(opts.dataDir);
@@ -62,6 +63,7 @@ program
       enrichBudget: Number(opts.enrichBudget),
       dhlEnrichBudget: Number(opts.dhlEnrichBudget),
       force: Boolean(opts.force),
+      refreshOsm: Boolean(opts.osm),
     });
     console.log(
       `\nSummary: active=${res.globalMeta.total_active} (lockers=${res.globalMeta.total_lockers_active}, pudo=${res.globalMeta.total_pudo_active}), errors=${res.errors.length}`,

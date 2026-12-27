@@ -6,11 +6,10 @@ import {
   haversineKm,
   inBBox,
   parseBBox,
-  readCarrierMeta,
-  readCarrierPoints,
+  readApiPoints,
+  readOsmPois,
   readGlobalMeta,
   rebuildGlobalMeta,
-  withLastScannedAt,
   type ApiParcelPoint,
   type CarrierId,
   type GlobalMeta,
@@ -63,11 +62,9 @@ export function loadPointStore(dataDir: string): PointStore {
   const allPoints: ApiParcelPoint[] = [];
   const byId = new Map<string, ApiParcelPoint>();
 
+  const osmPois = readOsmPois(dataDir);
   for (const carrier of CARRIER_IDS) {
-    const meta = readCarrierMeta(dataDir, carrier);
-    const points = readCarrierPoints(dataDir, carrier);
-    for (const p of points) {
-      const apiPoint = withLastScannedAt(p, meta);
+    for (const apiPoint of readApiPoints(dataDir, carrier, osmPois)) {
       allPoints.push(apiPoint);
       byId.set(apiPoint.id, apiPoint);
     }

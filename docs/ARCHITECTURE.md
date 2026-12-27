@@ -41,3 +41,12 @@ paczkomapa/
 5. **Automatyzacja aktualizacji:**
    - GitHub Actions (`scrape-daily.yml` — codzienne uruchomienie o 21:00 UTC + commit zmian `data/` na `main`) + automatyczny build i deploy w Cloudflare Workers przy każdym pushu na `main`, albo
    - Własny VPS — `paczkomapa daemon` (Docker / Docker Compose) lub `systemd` timer (`deploy/systemd/*`).
+
+## Uzupełnianie danych z OpenStreetMap
+
+- Źródło: zapytanie Overpass o paczkomaty i punkty partnerskie w Polsce, zapisane w `data/osm/pois.jsonl`.
+- Nakładka powstaje przy odczycie (`readApiPoints`). Pliki `data/carriers/*.jsonl` zawierają wyłącznie dane przewoźników.
+- Dopasowanie: ten sam przewoźnik i ten sam kod punktu (`ref`) w promieniu 300 m. Bez kodu: ten sam typ punktu w promieniu 30 m, tylko gdy para jest jednoznaczna.
+- Pole z danymi przewoźnika nigdy nie jest nadpisywane. Współrzędne zawsze pochodzą od przewoźnika.
+- Godziny z OSM są pomijane, gdy format jest złożony lub gdy przeczą całodobowości podanej przez przewoźnika.
+- Nieudane pobranie z OSM zostawia poprzedni plik i nie przerywa skanu.
