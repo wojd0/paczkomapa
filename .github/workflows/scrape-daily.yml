@@ -45,6 +45,8 @@ jobs:
             --dhl-enrich-budget "${{ github.event.inputs.dhl_enrich_budget || '250' }}"
 
       - name: Commit updated data snapshot
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
           if [ -n "$(git status --porcelain data/)" ]; then
             git config user.name "paczkomapa-bot[bot]"
@@ -53,6 +55,7 @@ jobs:
             SUMMARY=$(node -e "const m=require('./data/meta.json'); console.log('active='+m.total_active+' lockers='+m.total_lockers_active+' pudo='+m.total_pudo_active);")
             git commit -m "data: daily scrape (${SUMMARY})"
             git push
+            if [ -n "$DEPLOY_HOOK" ]; then curl --fail-with-body -sS --retry 3 -X POST "$DEPLOY_HOOK"; fi
           else
             echo "No changes in data/"
           fi

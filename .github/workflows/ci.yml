@@ -45,3 +45,13 @@ jobs:
             echo "File count ($FILE_COUNT) exceeds Cloudflare Pages 20,000 limit"
             exit 1
           fi
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'wojd0/paczkomapa'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare build
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: curl --fail-with-body -sS --retry 3 -X POST "$DEPLOY_HOOK"
