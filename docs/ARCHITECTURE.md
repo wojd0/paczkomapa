@@ -15,8 +15,9 @@ paczkomapa/
 │   ├── exporters/               # GeoJSON/OSM, GPX, KML/KMZ, OSM XML, CSV, VCF, static API
 │   ├── cli/                     # CLI (commander), serwer HTTP (Hono), harmonogram daemon
 │   └── web/                     # Statyczna aplikacja WWW (Vite + Leaflet + Supercluster)
-├── deploy/                      # CNAME, jednostki systemd
-├── .github/workflows/           # CI oraz codzienny scrape + deploy GitHub Pages
+├── deploy/                      # Jednostki systemd
+├── wrangler.toml                # Konfiguracja Cloudflare Workers (Static Assets)
+├── .github/workflows/           # CI oraz codzienny scrape danych
 └── docs/                        # Dokumentacja API, integracji i architektury
 ```
 
@@ -38,5 +39,5 @@ paczkomapa/
    - Szczegóły punktu dociąga na żądanie z odpowiedniego shardu JSON i cache'uje w pamięci.
    - Pozwala na eksport bieżącego widoku mapy całkowicie lokalnie w przeglądarce (bez obciążania serwera).
 5. **Automatyzacja aktualizacji:**
-   - GitHub Actions (`scrape-daily.yml`) — codzienne uruchomienie o 21:00 UTC + commit zmian `data/` + deploy GitHub Pages, albo
+   - GitHub Actions (`scrape-daily.yml` — codzienne uruchomienie o 21:00 UTC + commit zmian `data/` na `main`) + automatyczny build i deploy w Cloudflare Workers przy każdym pushu na `main`, albo
    - Własny VPS — `paczkomapa daemon` (Docker / Docker Compose) lub `systemd` timer (`deploy/systemd/*`).

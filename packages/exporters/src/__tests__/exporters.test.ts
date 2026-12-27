@@ -173,4 +173,53 @@ describe('exporters', () => {
     expect(shard['KRA01']?.created_at).toBe(t1);
     expect(existsSync(join(outDir, 'exports', 'manifest.json'))).toBe(true);
   });
+
+  it('automatically zips static export files exceeding maxUncompressedExportBytes', () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'paczkomapa-data-zip-'));
+    const outDir = mkdtempSync(join(tmpdir(), 'paczkomapa-out-zip-'));
+    dirs.push(dataDir, outDir);
+
+    const t1 = '2026-12-20T18:00:00.000Z';
+    const merged = mergeCarrierPoints(
+      [],
+      [
+        {
+          carrier: 'inpost',
+          external_id: 'WAW01',
+          type: 'locker',
+          status: 'active',
+          name: 'InPost WAW01',
+          lat: 52.2297,
+          lon: 21.0122,
+          address: { city: 'Warszawa', postal_code: '00-001', voivodeship: 'mazowieckie' },
+          is_24_7: true,
+          details_enriched: true,
+        },
+      ],
+      t1,
+    );
+    writeCarrierPoints(dataDir, 'inpost', merged.points);
+    const meta = readCarrierMeta(dataDir, 'inpost');
+    meta.last_status = 'ok';
+    meta.last_success_at = t1;
+    meta.last_scan_finished_at = t1;
+    meta.total_active = 1;
+    meta.lockers_active = 1;
+    writeCarrierMeta(dataDir, meta);
+
+    const result = buildStaticBundle(dataDir, outDir, {
+      nowIso: t1,
+      generateExports: true,
+      maxUncompressedExportBytes: 100,
+    });
+    const files = result.manifest.carriers[0]!.files;
+    expect(files.geojson_osm_lockers?.path).toBe('/exports/inpost/inpost-lockers-osm.geojson.zip');
+    expect(files.gpx_lockers?.path).toBe('/exports/inpost/inpost-lockers.gpx.zip');
+    expect(files.csv_all.path).toBe('/exports/inpost/inpost-all.csv.zip');
+
+    const unzippedGj = unzipSync(
+      new Uint8Array(readFileSync(join(outDir, 'exports', 'inpost', 'inpost-lockers-osm.geojson.zip'))),
+    );
+    expect(Object.keys(unzippedGj)).toEqual(['inpost-lockers-osm.geojson']);
+  });
 });

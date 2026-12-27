@@ -1,0 +1,18 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/api/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/data/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/exports/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300

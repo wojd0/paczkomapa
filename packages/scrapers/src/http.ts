@@ -1,7 +1,7 @@
 import type { FetchLike } from './types.js';
 
 export const USER_AGENT =
-  'PaczkoMapa/1.0 (+https://paczkomapa.wojciechduda.com; open-source parcel point aggregator)';
+  'PaczkoMapa/1.0 (+https://paczkomapa.wojciech-duda.com; open-source parcel point aggregator)';
 
 export interface FetchRetryOptions {
   timeoutMs?: number;

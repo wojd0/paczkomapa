@@ -29,7 +29,7 @@ export function toKml(
   const docName = options.name ?? 'PaczkoMapa — punkty odbioru';
   const docDesc =
     options.description ??
-    'Dane: PaczkoMapa (paczkomapa.wojciechduda.com), licencja ODbL-1.0.';
+    'Dane: PaczkoMapa (paczkomapa.wojciech-duda.com), licencja ODbL-1.0.';
 
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',

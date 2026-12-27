@@ -10,7 +10,7 @@ import { escapeXml } from './xml.js';
 export function toOsmXml(points: readonly ApiParcelPoint[]): string {
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<osm version="0.6" generator="PaczkoMapa (https://paczkomapa.wojciechduda.com)">',
+    '<osm version="0.6" generator="PaczkoMapa (https://paczkomapa.wojciech-duda.com)">',
   ];
 
   points.forEach((p, idx) => {

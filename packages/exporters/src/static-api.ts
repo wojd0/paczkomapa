@@ -1,5 +1,6 @@
-import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { strToU8, zipSync } from 'fflate';
 import {
   CARRIER_IDS,
   CARRIER_INFO,
@@ -104,13 +105,45 @@ export interface BuildStaticBundleResult {
   totalShards: number;
 }
 
+/**
+ * Static export files larger than this threshold are automatically packaged as `.zip`
+ * so every asset stays well below Cloudflare Pages' 25 MiB per-file limit.
+ */
+export const MAX_UNCOMPRESSED_EXPORT_BYTES = 15 * 1024 * 1024;
+
+function writeExportFile(
+  dir: string,
+  filename: string,
+  publicDirPath: string,
+  content: string,
+  maxUncompressedBytes: number,
+): { path: string; bytes: number } {
+  const raw = strToU8(content);
+  if (raw.byteLength > maxUncompressedBytes) {
+    const zipName = `${filename}.zip`;
+    const zipped = zipSync({ [filename]: raw }, { level: 6 });
+    writeFileSync(join(dir, zipName), zipped);
+    return {
+      path: `${publicDirPath}/${zipName}`,
+      bytes: zipped.byteLength,
+    };
+  }
+  writeFileSync(join(dir, filename), raw);
+  return {
+    path: `${publicDirPath}/${filename}`,
+    bytes: raw.byteLength,
+  };
+}
+
 export function buildStaticBundle(
   dataDir: string,
   outDir: string,
-  options: { generateExports?: boolean; nowIso?: string } = {},
+  options: { generateExports?: boolean; nowIso?: string; maxUncompressedExportBytes?: number } = {},
 ): BuildStaticBundleResult {
   const nowIso = options.nowIso ?? new Date().toISOString();
   const generateExports = options.generateExports ?? true;
+  const maxUncompressedExportBytes =
+    options.maxUncompressedExportBytes ?? MAX_UNCOMPRESSED_EXPORT_BYTES;
 
   const apiDir = join(outDir, 'api', 'v1');
   const shardsRoot = join(apiDir, 'shards');
@@ -185,42 +218,48 @@ export function buildStaticBundle(
 
     if (generateExports && activePoints.length > 0) {
       const carrierExportDir = join(exportsDir, carrier);
+      const carrierPublicPath = `/exports/${carrier}`;
       mkdirSync(carrierExportDir, { recursive: true });
 
-      const csvPath = join(carrierExportDir, `${carrier}-all.csv`);
-      writeFileSync(csvPath, toCsv(activePoints, { bom: true }), 'utf8');
+      const csvFile = writeExportFile(
+        carrierExportDir,
+        `${carrier}-all.csv`,
+        carrierPublicPath,
+        toCsv(activePoints, { bom: true }),
+        maxUncompressedExportBytes,
+      );
 
       let gpxInfo: ExportManifestEntry['files']['gpx_lockers'];
       let geojsonInfo: ExportManifestEntry['files']['geojson_osm_lockers'];
       if (lockers.length > 0) {
-        const gpxPath = join(carrierExportDir, `${carrier}-lockers.gpx`);
-        writeFileSync(
-          gpxPath,
+        const gpxFile = writeExportFile(
+          carrierExportDir,
+          `${carrier}-lockers.gpx`,
+          carrierPublicPath,
           toGpx(lockers, {
             name: `${CARRIER_INFO[carrier].display_name} — automaty paczkowe`,
             generatedAt: nowIso,
           }),
-          'utf8',
+          maxUncompressedExportBytes,
         );
         gpxInfo = {
-          path: `/exports/${carrier}/${carrier}-lockers.gpx`,
-          bytes: statSync(gpxPath).size,
+          ...gpxFile,
           count: lockers.length,
         };
 
-        const gjPath = join(carrierExportDir, `${carrier}-lockers-osm.geojson`);
-        writeFileSync(
-          gjPath,
+        const gjFile = writeExportFile(
+          carrierExportDir,
+          `${carrier}-lockers-osm.geojson`,
+          carrierPublicPath,
           toGeoJsonString(lockers, {
             name: `${CARRIER_INFO[carrier].display_name} — automaty (OSM tags)`,
             osmTags: true,
             generatedAt: nowIso,
           }),
-          'utf8',
+          maxUncompressedExportBytes,
         );
         geojsonInfo = {
-          path: `/exports/${carrier}/${carrier}-lockers-osm.geojson`,
-          bytes: statSync(gjPath).size,
+          ...gjFile,
           count: lockers.length,
         };
       }
@@ -245,8 +284,7 @@ export function buildStaticBundle(
           gpx_lockers: gpxInfo,
           geojson_osm_lockers: geojsonInfo,
           csv_all: {
-            path: `/exports/${carrier}/${carrier}-all.csv`,
-            bytes: statSync(csvPath).size,
+            ...csvFile,
             count: activePoints.length,
           },
           google_mymaps_kmz: kmzFiles,

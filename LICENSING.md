@@ -15,7 +15,7 @@ Projekt **PaczkoMapa** korzysta z **podwójnej licencji copyleft** (kod osobno, 
    W odróżnieniu od MIT czy Apache-2.0, licencja **GNU AGPL-3.0** zawiera tzw. klauzulę sieciową (Sekcja 13). Oznacza to, że każdy, kto uruchomi zmodyfikowaną wersję PaczkoMapy (lub wbuduje jej kod w aplikację internetową, usługę SaaS, API lub generator „AI"), **musi udostępnić cały kod źródłowy swojego serwisu na tej samej licencji AGPL-3.0**. Nie można po cichu zabrać kodu, dokleić abonamentu i zamknąć źródeł.
 2. **Spójność danych z OpenStreetMap.**
    Dane lokalizacyjne w `data/` są publikowane na **ODbL-1.0** — dokładnie tej samej licencji, z której korzysta projekt **OpenStreetMap**. Każdy może je przeglądać, pobierać, eksportować do OsmAnd/Organic Maps/Google My Maps i współtworzyć, ale:
-   - musi podać źródło (*atrybucja*: „PaczkoMapa — paczkomapa.wojciechduda.com, ODbL-1.0"),
+   - musi podać źródło (*atrybucja*: „PaczkoMapa — paczkomapa.wojciech-duda.com, ODbL-1.0"),
    - musi opublikować każdą zmodyfikowaną lub rozszerzoną bazę danych na tej samej licencji **ODbL-1.0** (*Share-Alike*),
    - nie może ukrywać pochodnej bazy za zamkniętym API ani stosować DRM uniemożliwiającego odtworzenie danych.
 3. **Prawdziwe Open Source i świadomy wybór granic.**

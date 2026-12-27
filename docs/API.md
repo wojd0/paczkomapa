@@ -2,7 +2,7 @@
 
 PaczkoMapa udostępnia **dwa spójne tryby API** korzystające z tego samego modelu danych i metadanych świeżości:
 
-1. **Statyczne API JSON** (idealne pod GitHub Pages / CDN / `paczkomapa.wojciechduda.com`, zero kosztów serwera).
+1. **Statyczne API JSON** (idealne pod Cloudflare Workers / CDN / `paczkomapa.wojciech-duda.com`, zero kosztów serwera).
 2. **Dynamiczne HTTP API** (`pnpm serve` — serwer Hono z wyszukiwaniem po promieniu, bbox, tekście i eksporcie w locie).
 
 ---
@@ -46,7 +46,7 @@ Znaczenie pól czasowych:
 
 ---
 
-## 1. Statyczne API (GitHub Pages / CDN)
+## 1. Statyczne API (Cloudflare / CDN)
 
 Generowane przez `pnpm build-web-data`:
 

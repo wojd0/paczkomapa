@@ -348,19 +348,17 @@ class PaczkoMapaApp {
       .map((entry) => {
         const meta = CARRIER_META[entry.carrier];
         const links: string[] = [];
+        const formatLink = (label: string, file: { path: string; bytes: number }) => {
+          const suffix = file.path.endsWith('.zip') ? ' ZIP' : '';
+          return `<a href="${file.path}" download>${label}${suffix} (${formatBytes(file.bytes)})</a>`;
+        };
         if (entry.files.gpx_lockers) {
-          links.push(
-            `<a href="${entry.files.gpx_lockers.path}" download>GPX automaty (${formatBytes(entry.files.gpx_lockers.bytes)})</a>`,
-          );
+          links.push(formatLink('GPX automaty', entry.files.gpx_lockers));
         }
         if (entry.files.geojson_osm_lockers) {
-          links.push(
-            `<a href="${entry.files.geojson_osm_lockers.path}" download>GeoJSON OSM (${formatBytes(entry.files.geojson_osm_lockers.bytes)})</a>`,
-          );
+          links.push(formatLink('GeoJSON OSM', entry.files.geojson_osm_lockers));
         }
-        links.push(
-          `<a href="${entry.files.csv_all.path}" download>CSV całość (${formatBytes(entry.files.csv_all.bytes)})</a>`,
-        );
+        links.push(formatLink('CSV całość', entry.files.csv_all));
         const kmzCount = entry.files.google_mymaps_kmz.length;
         const kmzNote =
           kmzCount > 0

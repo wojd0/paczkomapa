@@ -10,7 +10,7 @@ export function toGpx(
 
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="PaczkoMapa (https://paczkomapa.wojciechduda.com)"',
+    '<gpx version="1.1" creator="PaczkoMapa (https://paczkomapa.wojciech-duda.com)"',
     '  xmlns="http://www.topografix.com/GPX/1/1"',
     '  xmlns:osmand="https://osmand.net">',
     '  <metadata>',

@@ -120,7 +120,7 @@ export function toGeoJson(
     name: options.name ?? 'PaczkoMapa — punkty odbioru',
     metadata: {
       source: 'PaczkoMapa',
-      homepage: 'https://paczkomapa.wojciechduda.com',
+      homepage: 'https://paczkomapa.wojciech-duda.com',
       license: 'ODbL-1.0',
       generated_at: options.generatedAt ?? new Date().toISOString(),
       count: features.length,
