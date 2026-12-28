@@ -19684,6 +19684,10 @@
 {"id":"node/14523850163","lat":50.4410224,"lon":18.8507436,"type":"locker","carriers":{"poczta_polska":"383239"},"opening_hours":"24/7"}
 {"id":"node/14525179759","lat":53.8441399,"lon":14.6124049,"type":"locker","carriers":{"dhl":null}}
 {"id":"node/14525813662","lat":51.4743934,"lon":16.9047189,"type":"locker","carriers":{"poczta_polska":null}}
+{"id":"node/14526008148","lat":52.7991895,"lon":16.7324886,"type":"locker","carriers":{"orlen":"237633"}}
+{"id":"node/14527027201","lat":51.7923078,"lon":19.407968,"type":"locker","carriers":{"dhl":null},"address":{"street":"Jana Woronicza","building":"1"}}
+{"id":"node/14527027202","lat":51.7926466,"lon":19.4087266,"type":"locker","carriers":{"dpd":null}}
+{"id":"node/14527068901","lat":51.7917417,"lon":19.4140759,"type":"locker","carriers":{"dhl":null},"address":{"street":"Uniejowska","building":"8"}}
 {"id":"node/1502425596","lat":50.0645114,"lon":19.9994032,"type":"locker","carriers":{"inpost":"KRA42N"},"opening_hours":"24/7"}
 {"id":"node/1518004601","lat":50.2791381,"lon":19.0053012,"type":"pudo","carriers":{"poczta_polska":null,"dpd":"PL60619","dhl":"4504585"},"opening_hours":"Pn-So 06:00-23:00; Nd 11:00-20:00"}
 {"id":"node/1518019368","lat":50.2731524,"lon":18.9941346,"type":"pudo","carriers":{"dpd":"PL89417"},"opening_hours":"Pn-So 06:00-22:00; Nd 10:00-20:00"}

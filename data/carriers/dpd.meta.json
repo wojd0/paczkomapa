@@ -2,12 +2,12 @@
   "carrier": "dpd",
   "display_name": "DPD Pickup",
   "source_url": "https://pudofinder.dpd.com.pl/ajax/search?lang=pl",
-  "last_scan_started_at": "2026-12-27T17:11:27.337Z",
-  "last_scan_finished_at": "2026-12-27T17:11:32.089Z",
-  "last_success_at": "2026-12-27T17:11:32.089Z",
+  "last_scan_started_at": "2026-12-28T00:35:27.898Z",
+  "last_scan_finished_at": "2026-12-28T00:35:29.812Z",
+  "last_success_at": "2026-12-28T00:35:29.812Z",
   "last_status": "ok",
   "last_error": null,
-  "duration_ms": 4752,
+  "duration_ms": 1914,
   "total_active": 34893,
   "total_inactive": 0,
   "total_removed": 59,
@@ -15,11 +15,11 @@
   "pudo_active": 22299,
   "enriched_count": 34893,
   "last_diff": {
-    "added": 129,
-    "modified": 212,
-    "removed": 59,
+    "added": 0,
+    "modified": 0,
+    "removed": 0,
     "restored": 0,
-    "unchanged": 34552,
-    "enriched_this_run": 129
+    "unchanged": 34893,
+    "enriched_this_run": 0
   }
 }
