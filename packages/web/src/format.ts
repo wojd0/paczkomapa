@@ -1,3 +1,7 @@
+import { formatInt, getLocale, pluralizePl, t } from './i18n';
+
+export { formatInt, pluralizePl };
+
 export function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -8,25 +12,24 @@ export function escapeHtml(raw: string): string {
 }
 
 export function formatRelativeTime(iso: string | null, nowMs: number = Date.now()): string {
-  if (!iso) return 'brak danych';
+  if (!iso) return t().noData;
   const ts = new Date(iso).getTime();
-  if (!Number.isFinite(ts)) return 'brak danych';
+  if (!Number.isFinite(ts)) return t().noData;
   const diffMs = Math.max(0, nowMs - ts);
   const min = Math.round(diffMs / 60_000);
-  if (min < 1) return 'przed chwilą';
-  if (min < 60) return `${min} min temu`;
+  if (min < 1) return t().justNow;
+  if (min < 60) return t().minutesAgo(min);
   const hrs = Math.round(min / 60);
-  if (hrs < 24) return `${hrs} godz. temu`;
+  if (hrs < 24) return t().hoursAgo(hrs);
   const days = Math.round(hrs / 24);
-  if (days === 1) return '1 dzień temu';
-  return `${days} dni temu`;
+  return t().daysAgo(days);
 }
 
 export function formatDateTime(iso: string | null): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('pl-PL', {
+  return new Intl.DateTimeFormat(getLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -36,7 +39,7 @@ export function formatDateShort(iso: string | null): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('pl-PL', {
+  return new Intl.DateTimeFormat(getLocale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -49,18 +52,6 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function formatInt(n: number): string {
-  return n.toLocaleString('pl-PL').replace(/\s+/g, '\u00A0');
-}
-
-export function pluralizePl(n: number, one: string, few: string, many: string): string {
-  const abs = Math.abs(Math.trunc(n));
-  if (abs === 1) return one;
-  const mod10 = abs % 10;
-  const mod100 = abs % 100;
-  return mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many;
 }
 
 export interface MapHashState {

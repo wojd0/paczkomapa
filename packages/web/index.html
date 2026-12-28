@@ -15,19 +15,19 @@
   </head>
   <body>
     <div class="app-shell">
-      <a id="skip-search" class="skip-link" href="#search-input">Przejdź do wyszukiwarki</a>
-      <a id="skip-map" class="skip-link" href="#map">Przejdź do mapy</a>
+      <a id="skip-search" class="skip-link" href="#search-input" data-i18n="skipToSearch">Przejdź do wyszukiwarki</a>
+      <a id="skip-map" class="skip-link" href="#map" data-i18n="skipToMap">Przejdź do mapy</a>
       <main class="workspace">
-        <h1 class="sr-only">PaczkoMapa — mapa paczkomatów i punktów odbioru w Polsce</h1>
+        <h1 class="sr-only" data-i18n="heading">PaczkoMapa — mapa paczkomatów i punktów odbioru w Polsce</h1>
         <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
-        <aside id="sidebar" class="sidebar" aria-label="Wyszukiwanie i filtry">
+        <aside id="sidebar" class="sidebar" aria-label="Wyszukiwanie i filtry" data-i18n-attr="aria-label:sidebarLabel">
           <div class="sidebar-head">
           <button
             id="btn-brand-reset"
             class="brand"
             type="button"
-            title="Resetuj widok mapy, wyszukiwanie i filtry"
+            title="Resetuj widok mapy, wyszukiwanie i filtry" data-i18n-attr="title:brandTitle"
           >
             <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <defs>
@@ -60,19 +60,14 @@
               <strong>PaczkoMapa</strong>
               <span class="brand-sub">paczkomapa.wojciech-duda.com</span>
             </span>
-            <span class="sr-only">— resetuj widok mapy, wyszukiwanie i filtry</span>
+            <span class="sr-only" data-i18n="brandNote">— resetuj widok mapy, wyszukiwanie i filtry</span>
           </button>
-            <button id="btn-sidebar-close" class="close-btn mobile-only" type="button" aria-label="Zamknij panel filtrów">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                <line x1="6" y1="6" x2="18" y2="18" />
-                <line x1="18" y1="6" x2="6" y2="18" />
-              </svg>
-            </button>
+            <button id="btn-lang" class="btn btn-sm btn-ghost" type="button" data-i18n="switchLanguage" lang="en">English</button>
           </div>
 
           <div class="sidebar-scroll">
             <div class="panel-section" id="search-section">
-              <h2 class="section-label search-label"><label for="search-input">Wyszukaj</label></h2>
+              <h2 class="section-label search-label"><label for="search-input" data-i18n="searchLabel">Wyszukaj</label></h2>
               <div class="search-input-box">
                 <input
                   id="search-input"
@@ -81,7 +76,7 @@
                   aria-expanded="false"
                   aria-autocomplete="list"
                   aria-controls="search-results"
-                  placeholder="Kod, miasto, ulica, adres…"
+                  placeholder="Kod, miasto, ulica, adres…" data-i18n-attr="placeholder:searchPlaceholder"
                   autocomplete="off"
                   enterkeyhint="search"
                 />
@@ -91,6 +86,7 @@
                   type="button"
                   aria-label="Wyczyść wyszukiwanie"
                   title="Wyczyść"
+                  data-i18n-attr="aria-label:searchClear;title:searchClearTitle"
                 >
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                     <line x1="6" y1="6" x2="18" y2="18" />
@@ -98,46 +94,46 @@
                   </svg>
                 </button>
               </div>
-              <div id="search-results" class="search-results hidden" tabindex="-1" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+              <div id="search-results" class="search-results hidden" tabindex="-1" role="listbox" aria-label="Wyniki wyszukiwania" data-i18n-attr="aria-label:searchResultsLabel"></div>
               <div id="search-status" class="search-status hidden"></div>
               <button id="btn-nominatim" class="link-btn hidden" type="button"></button>
             </div>
 
             <div class="panel-section">
-              <div class="section-label" role="heading" aria-level="2">Typ punktu</div>
-              <div class="segmented" role="group" aria-label="Typ punktu">
-                <button type="button" class="seg-btn active" data-type="all" aria-pressed="true">Wszystkie</button>
-                <button type="button" class="seg-btn" data-type="locker" aria-pressed="false" id="seg-locker">Automaty</button>
-                <button type="button" class="seg-btn" data-type="pudo" aria-pressed="false" id="seg-pudo">Punkty</button>
+              <div class="section-label" role="heading" aria-level="2" data-i18n="pointType">Typ punktu</div>
+              <div class="segmented" role="group" aria-label="Typ punktu" data-i18n-attr="aria-label:pointType">
+                <button type="button" class="seg-btn active" data-type="all" aria-pressed="true" data-i18n="typeAll">Wszystkie</button>
+                <button type="button" class="seg-btn" data-type="locker" aria-pressed="false" data-i18n="typeLockers">Automaty</button>
+                <button type="button" class="seg-btn" data-type="pudo" aria-pressed="false" data-i18n="typePoints">Punkty</button>
               </div>
               <label class="toggle-row">
                 <input id="toggle-247" type="checkbox" />
-                <span>Tylko czynne 24/7</span>
+                <span data-i18n="only247">Czynne 24/7</span>
               </label>
               <label class="toggle-row">
                 <input id="toggle-open-now" type="checkbox" />
-                <span>Tylko czynne teraz</span>
+                <span data-i18n="onlyOpenNow">Czynne teraz</span>
               </label>
             </div>
 
             <div class="panel-section carrier-section">
-              <span class="section-label" role="heading" aria-level="2">Przewoźnicy</span>
+              <span class="section-label" role="heading" aria-level="2" data-i18n="carriers">Przewoźnicy</span>
               <div id="carrier-all"></div>
-              <div id="carrier-list" class="carrier-list" role="group" aria-label="Przewoźnicy"></div>
-              <button id="btn-reset-filters" class="link-btn reset-filters-btn hidden" type="button">
+              <div id="carrier-list" class="carrier-list" role="group" aria-label="Przewoźnicy" data-i18n-attr="aria-label:carriers"></div>
+              <button id="btn-reset-filters" class="link-btn reset-filters-btn hidden" type="button" data-i18n="resetFilters">
                 Resetuj filtry
               </button>
             </div>
 
             <div class="panel-section stats-summary">
-              <h2 class="sr-only">Aktualność danych i eksport</h2>
+              <h2 class="sr-only" data-i18n="freshnessHeading">Aktualność danych i eksport</h2>
               <button
                 id="btn-status"
                 class="status-inline-btn"
                 type="button"
-                title="Szczegóły aktualności danych"
+                title="Szczegóły aktualności danych" data-i18n-attr="title:freshnessTitle"
               >
-                <span id="status-text">Wczytywanie danych…</span>
+                <span id="status-text" data-i18n="loadingData">Wczytywanie danych…</span>
                 <span class="status-chevron" aria-hidden="true">›</span>
               </button>
             <button
@@ -146,73 +142,62 @@
               type="button"
               title="Eksportuj punkty lub dodaj do map"
               aria-label="Eksport punktów"
+              data-i18n-attr="title:exportTitle;aria-label:exportLabel"
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12" />
                 <path d="M7.5 10.5L12 15l4.5-4.5" />
                 <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
               </svg>
-              <span>Eksport</span>
+              <span data-i18n="export">Eksport</span>
             </button>
             </div>
 
             <footer class="sidebar-footer">
               <div>
-                Kod: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0<span class="sr-only"> (otwiera się w nowej karcie)</span></a> ·
-                Dane: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0<span class="sr-only"> (otwiera się w nowej karcie)</span></a>
+                <span data-i18n="footerCode">Kod:</span> <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0 <span class="sr-only" data-i18n="opensInNewTab">(otwiera się w nowej karcie)</span></a> ·
+                <span data-i18n="footerData">Dane:</span> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL-1.0 <span class="sr-only" data-i18n="opensInNewTab">(otwiera się w nowej karcie)</span></a>
               </div>
-              <div class="muted">
+              <div class="muted" data-i18n="footerSources">
                 Dane pochodzą z publicznych źródeł przewoźników, a brakujące szczegóły i korekty lokalizacji z OpenStreetMap i PRG (GUGiK). Mapa © OpenStreetMap contributors.
               </div>
             </footer>
           </div>
 
           <div class="drawer-footer-cta mobile-only">
-            <button id="btn-drawer-apply" class="btn btn-primary" type="button">Pokaż punkty</button>
+            <button id="btn-drawer-apply" class="btn btn-primary" type="button" data-i18n="backToMap">Powrót do mapy</button>
           </div>
         </aside>
 
-        <section class="map-stage" aria-label="Mapa">
+        <section class="map-stage" aria-label="Mapa" data-i18n-attr="aria-label:mapSection">
           <div class="map-actions mobile-only">
             <button
               id="btn-mobile-search"
               class="btn btn-outline map-action"
               type="button"
-              title="Szukaj punktu lub adresu"
-              aria-label="Szukaj punktu lub adresu"
+              title="Szukaj i filtry"
+              aria-label="Szukaj i filtry"
+              aria-expanded="false"
+              aria-controls="sidebar"
+              data-i18n-attr="title:searchAndFilters;aria-label:searchAndFilters"
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />
                 <line x1="16" y1="16" x2="21" y2="21" />
               </svg>
-            </button>
-            <button
-              id="btn-sidebar-toggle"
-              class="btn btn-outline map-action"
-              type="button"
-              aria-expanded="false"
-              aria-controls="sidebar"
-              aria-label="Filtry"
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="4" y1="7" x2="20" y2="7" />
-                <line x1="7" y1="12" x2="17" y2="12" />
-                <line x1="10" y1="17" x2="14" y2="17" />
-              </svg>
-              <span id="filter-badge" class="filter-badge hidden"></span>
+              <span id="filter-badge" class="filter-badge hidden" aria-hidden="true"></span>
             </button>
           </div>
-          <div id="map" role="region" aria-label="Mapa punktów odbioru. Strzałki przesuwają mapę, plus i minus zmieniają przybliżenie."></div>
-          <div id="loading-overlay" class="loading-toast" role="status" aria-live="polite">Wczytywanie punktów…</div>
+          <div id="map" role="region" aria-label="Mapa punktów odbioru. Strzałki przesuwają mapę, plus i minus zmieniają przybliżenie." data-i18n-attr="aria-label:mapLabel"></div>
+          <div id="loading-overlay" class="loading-toast" role="status" aria-live="polite" data-i18n="loadingPoints">Wczytywanie punktów…</div>
           <div id="empty-filters-pill" class="empty-filters-pill hidden">
-            <span>Brak punktów dla wybranych filtrów</span>
-            <button id="btn-empty-reset" class="link-btn" type="button">Resetuj filtry</button>
+            <span data-i18n="noPointsForFilters">Brak punktów dla wybranych filtrów</span>
+            <button id="btn-empty-reset" class="link-btn" type="button" data-i18n="resetFilters">Resetuj filtry</button>
           </div>
           <div id="map-toast" class="map-toast hidden"></div>
 
           <article id="point-card" class="point-card hidden" aria-labelledby="point-card-title" tabindex="-1">
-            <div class="sheet-handle mobile-only" aria-hidden="true"></div>
-            <button id="btn-close-card" class="close-btn" type="button" aria-label="Zamknij szczegóły punktu">
+            <button id="btn-close-card" class="close-btn" type="button" aria-label="Zamknij szczegóły punktu" data-i18n-attr="aria-label:closeCard">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <line x1="6" y1="6" x2="18" y2="18" />
                 <line x1="18" y1="6" x2="6" y2="18" />
@@ -228,8 +213,8 @@
 
     <dialog id="modal-status" class="modal-dialog" aria-labelledby="modal-status-title">
       <div class="modal-header">
-        <h2 id="modal-status-title">Status źródeł i świeżość danych</h2>
-        <button class="close-btn" data-close-modal="modal-status" type="button" aria-label="Zamknij">
+        <h2 id="modal-status-title" data-i18n="statusTitle">Status źródeł i świeżość danych</h2>
+        <button class="close-btn" data-close-modal="modal-status" type="button" aria-label="Zamknij" data-i18n-attr="aria-label:close">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <line x1="6" y1="6" x2="18" y2="18" />
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -241,8 +226,8 @@
 
     <dialog id="modal-exports" class="modal-dialog" aria-labelledby="modal-exports-title">
       <div class="modal-header">
-        <h2 id="modal-exports-title">Dodaj punkty do swoich map i nawigacji</h2>
-        <button class="close-btn" data-close-modal="modal-exports" type="button" aria-label="Zamknij">
+        <h2 id="modal-exports-title" data-i18n="exportsTitle">Dodaj punkty do swoich map i nawigacji</h2>
+        <button class="close-btn" data-close-modal="modal-exports" type="button" aria-label="Zamknij" data-i18n-attr="aria-label:close">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <line x1="6" y1="6" x2="18" y2="18" />
             <line x1="18" y1="6" x2="6" y2="18" />

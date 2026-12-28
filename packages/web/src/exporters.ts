@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import { t } from './i18n';
 import { CARRIER_META, type PointRecord } from './types';
 
 function escXml(raw: string): string {
@@ -60,7 +61,7 @@ export function buildViewportGeoJson(points: readonly PointRecord[]): string {
   }));
   return JSON.stringify({
     type: 'FeatureCollection',
-    name: 'PaczkoMapa — widok',
+    name: t().fileView,
     features,
   });
 }
@@ -76,11 +77,11 @@ export function buildViewportGpx(points: readonly PointRecord[]): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="PaczkoMapa" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net">',
-    '  <metadata><name>PaczkoMapa — widok mapy</name></metadata>',
+    `  <metadata><name>${t().fileMapView}</name></metadata>`,
   ];
   for (const p of points) {
     const meta = CARRIER_META[p.carrier];
-    const label = `${meta.short} (${p.type === 'locker' ? 'Automat' : 'Punkt'})`;
+    const label = `${meta.short} (${p.type === 'locker' ? t().locker : t().filePoint})`;
     lines.push(`  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">`);
     lines.push(`    <name>${escXml(p.name)}</name>`);
     lines.push(`    <desc>${escXml(`${label} · ${p.external_id}${p.city ? ` · ${p.postal} ${p.city}` : ''}`)}</desc>`);
@@ -103,12 +104,12 @@ export function buildViewportKml(points: readonly PointRecord[]): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<kml xmlns="http://www.opengis.net/kml/2.2">',
-    '  <Document><name>PaczkoMapa — widok mapy</name>',
+    `  <Document><name>${t().fileMapView}</name>`,
   ];
   for (const p of points) {
     const meta = CARRIER_META[p.carrier];
     const cityLine = p.city ? `<br/>${escHtml(`${p.postal} ${p.city}`.trim())}` : '';
-    const desc = `${escHtml(meta.name)} (${p.type === 'locker' ? 'Automat' : 'Punkt'})<br/>Kod: ${escHtml(p.external_id)}${cityLine}<br/>Dane: PaczkoMapa (ODbL-1.0)`;
+    const desc = `${escHtml(meta.name)} (${p.type === 'locker' ? t().locker : t().filePoint})<br/>${t().codeLabel} ${escHtml(p.external_id)}${cityLine}<br/>${t().fileData}: PaczkoMapa (ODbL-1.0)`;
     lines.push('    <Placemark>');
     lines.push(`      <name>${escXml(p.name)}</name>`);
     lines.push(`      <description><![CDATA[${desc.replace(/\]\]>/g, ']]]]><![CDATA[>')}]]></description>`);
@@ -163,7 +164,7 @@ export function buildViewportVcf(points: readonly PointRecord[]): { text: string
       'VERSION:3.0',
       `FN:${escVCard(p.name)}`,
       `ORG:${escVCard(meta.name)}`,
-      `ADR;TYPE=WORK:;;;${escVCard(p.city)};;${escVCard(p.postal)};Polska`,
+      `ADR;TYPE=WORK:;;;${escVCard(p.city)};;${escVCard(p.postal)};${t().country}`,
       `GEO:${p.lat.toFixed(6)};${p.lon.toFixed(6)}`,
       `URL:https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}`,
       `NOTE:${escVCard(`${meta.name} (${p.external_id})`)}`,

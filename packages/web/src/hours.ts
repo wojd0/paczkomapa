@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 export interface OpeningHoursSummary {
   todaySummary: string;
   status: 'open' | 'closed' | 'unknown';
@@ -6,7 +8,6 @@ export interface OpeningHoursSummary {
   fallbackRaw?: string;
 }
 
-const DAY_NAMES = ['Nd', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'] as const;
 const DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 const DAY_TOKEN_TO_IDX: Record<string, number> = {
@@ -52,11 +53,11 @@ function parseMinutes(hourRaw: string, minRaw = '00'): number | null {
 function extractRanges(text: string): DayEntry {
   const trimmed = text.trim();
   if (!trimmed || /^[-–—\s]+$/.test(trimmed)) {
-    return { display: 'brak danych', intervals: [], closed: false, is24h: false, empty: true };
+    return { display: t().noData, intervals: [], closed: false, is24h: false, empty: true };
   }
   const lower = trimmed.toLowerCase();
   if (/nieczynn|zamkni/i.test(lower)) {
-    return { display: 'nieczynne', intervals: [], closed: true, is24h: false, empty: false };
+    return { display: t().closedDay, intervals: [], closed: true, is24h: false, empty: false };
   }
   if (/\b24h\b|24\/7|00:00\s*[-–]\s*24:00|00:00\s*[-–]\s*23:59/.test(lower)) {
     return { display: '00:00–24:00', intervals: [[0, 1440]], closed: false, is24h: true, empty: false };
@@ -180,10 +181,10 @@ export function summarizeOpeningHours(
 ): OpeningHoursSummary | null {
   const trimmed = raw?.trim() ?? '';
   if (!trimmed) {
-    return is247 ? { todaySummary: 'Czynne 24/7', status: 'open', lines: [], notices: [] } : null;
+    return is247 ? { todaySummary: t().alwaysOpen, status: 'open', lines: [], notices: [] } : null;
   }
   if (/^24\s*\/\s*7$/i.test(trimmed)) {
-    return { todaySummary: 'Czynne 24/7', status: 'open', lines: [], notices: [] };
+    return { todaySummary: t().alwaysOpen, status: 'open', lines: [], notices: [] };
   }
 
   const todayIso = isoDateLocal(now);
@@ -193,7 +194,7 @@ export function summarizeOpeningHours(
   if (dayMap.size === 0) {
     if (/^[-–—\s]+$/.test(cleaned)) return null;
     if (is247 && !/nieczynn|zamkni|\d{1,2}[:\-–]\d{1,2}/i.test(cleaned)) {
-      return { todaySummary: 'Czynne 24/7', status: 'open', lines: [], notices };
+      return { todaySummary: t().alwaysOpen, status: 'open', lines: [], notices };
     }
     return {
       todaySummary: cleaned.length > 52 ? `${cleaned.slice(0, 50).trim()}…` : cleaned,
@@ -206,13 +207,13 @@ export function summarizeOpeningHours(
 
   const all24h = DISPLAY_ORDER.every((idx) => dayMap.get(idx)?.is24h === true);
   if (all24h) {
-    return { todaySummary: 'Czynne 24/7', status: 'open', lines: [], notices };
+    return { todaySummary: t().alwaysOpen, status: 'open', lines: [], notices };
   }
 
   const hasAllWeekdays = [1, 2, 3, 4, 5].every((idx) => dayMap.has(idx));
   if (hasAllWeekdays) {
     const closedPlaceholder: DayEntry = {
-      display: 'nieczynne',
+      display: t().closedDay,
       intervals: [],
       closed: true,
       is24h: false,
@@ -228,15 +229,15 @@ export function summarizeOpeningHours(
   const todayNotice = notices.find((n) => n.includes(todayIso));
 
   let status = statusForEntry(todayEntry, nowMinutes);
-  let todaySummary = todayEntry ? `Dziś: ${todayEntry.display}` : 'Dziś: brak danych';
+  let todaySummary = t().today(todayEntry ? todayEntry.display : t().noData);
 
   if (todayNotice && /nieczynn|zamkni/i.test(todayNotice)) {
     status = 'closed';
-    todaySummary = 'Dziś: nieczynne (święto)';
+    todaySummary = t().today(t().closedHoliday);
   }
 
   const lines = DISPLAY_ORDER.filter((idx) => dayMap.has(idx)).map(
-    (idx) => `${DAY_NAMES[idx]}: ${dayMap.get(idx)!.display}`,
+    (idx) => `${t().dayNames[idx]}: ${dayMap.get(idx)!.display}`,
   );
 
   return { todaySummary, status, lines, notices };

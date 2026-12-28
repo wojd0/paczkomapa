@@ -23,7 +23,6 @@ import {
   renderClusterSvg,
   renderPointPinSvg,
   renderSearchPinSvg,
-  renderTypeLegendIconSvg,
 } from '../icons';
 import {
   buildCityIndex,
@@ -345,7 +344,6 @@ describe('icons', () => {
   it('renders distinct recognizable SVGs for every carrier, point type, and cluster ring', () => {
     expect(LOGO_SVG).toContain('<svg');
     expect(renderSearchPinSvg()).toContain('#A8431A');
-    expect(renderTypeLegendIconSvg('locker')).not.toBe(renderTypeLegendIconSvg('pudo'));
 
     for (const carrier of CARRIER_ORDER) {
       const lockerSvg = renderPointPinSvg(carrier, 'locker');

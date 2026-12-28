@@ -14,10 +14,10 @@ import {
   formatMapHash,
   formatRelativeTime,
   parseMapHash,
-  pluralizePl,
 } from './format';
+import { applyStaticTranslations, getLang, loadLang, setLang, storeLang, t } from './i18n';
 import { summarizeOpeningHours } from './hours';
-import { ICON_CITY, ICON_COPY, ICON_NAV, ICON_PIN, renderCarrierBadgeSvg, renderTypeLegendIconSvg } from './icons';
+import { ICON_CITY, ICON_COPY, ICON_NAV, ICON_PIN, renderCarrierBadgeSvg } from './icons';
 import { ParcelMapController, type LocateState } from './map';
 import {
   buildCityIndex,
@@ -51,7 +51,7 @@ const NOMINATIM_TIMEOUT_MS = 8_000;
 
 const copyTimers = new WeakMap<HTMLElement, number>();
 
-const NEW_TAB_NOTE = '<span class="sr-only"> (otwiera się w nowej karcie)</span>';
+const newTabNote = () => `<span class="sr-only"> ${t().opensInNewTab}</span>`;
 const ROW_HEADER_STYLE = 'font-size:inherit;text-transform:none;letter-spacing:normal;color:inherit;font-weight:400';
 
 const pendingAnnouncements: string[] = [];
@@ -82,8 +82,8 @@ function copyText(text: string, el: HTMLElement, successLabel: string, fallbackL
   };
 
   if (!navigator.clipboard?.writeText) {
-    el.textContent = 'Brak dostępu do schowka';
-    announce('Brak dostępu do schowka');
+    el.textContent = t().noClipboard;
+    announce(t().noClipboard);
     scheduleReset(1800);
     return;
   }
@@ -95,8 +95,8 @@ function copyText(text: string, el: HTMLElement, successLabel: string, fallbackL
       scheduleReset(1600);
     })
     .catch(() => {
-      el.textContent = 'Nie udało się skopiować';
-      announce('Nie udało się skopiować');
+      el.textContent = t().copyFailed;
+      announce(t().copyFailed);
       scheduleReset(1800);
     });
 }
@@ -130,7 +130,6 @@ class PaczkoMapaApp {
   private cardOpener: HTMLElement | null = null;
   private dialogOpener: HTMLElement | null = null;
   private mobileQuery = window.matchMedia('(max-width: 820px)');
-  private touchStartY: number | null = null;
 
   constructor() {
     this.map = new ParcelMapController({
@@ -152,17 +151,9 @@ class PaczkoMapaApp {
       this.map.setViewImmediate(initialHash.lat, initialHash.lon, initialHash.zoom);
     }
 
-    this.decorateTypeButtons();
     this.syncDrawerResponsiveState();
     this.bindEvents();
     void this.bootstrap();
-  }
-
-  private decorateTypeButtons(): void {
-    const lockerBtn = document.getElementById('seg-locker');
-    const pudoBtn = document.getElementById('seg-pudo');
-    if (lockerBtn) lockerBtn.innerHTML = `${renderTypeLegendIconSvg('locker')}<span>Automaty</span>`;
-    if (pudoBtn) pudoBtn.innerHTML = `${renderTypeLegendIconSvg('pudo')}<span>Punkty</span>`;
   }
 
   private async bootstrap(): Promise<void> {
@@ -213,7 +204,7 @@ class PaczkoMapaApp {
       }
 
       if (loadedGroups.length === 0) {
-        throw new Error('Nie udało się wczytać żadnego indeksu przewoźnika');
+        throw new Error(t().noCarrierIndex);
       }
 
       this.allRecords = loadedGroups.flat();
@@ -223,7 +214,7 @@ class PaczkoMapaApp {
       this.applyFilters();
 
       if (failedCarriers.length > 0) {
-        this.showToast(`Nie wczytano danych: ${failedCarriers.join(', ')}.`, true);
+        this.showToast(t().carriersFailed(failedCarriers.join(', ')), true);
       }
 
       const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
@@ -242,10 +233,10 @@ class PaczkoMapaApp {
     } catch (err) {
       console.error('Failed to bootstrap PaczkoMapa data:', err);
       if (overlay) {
-        overlay.textContent = 'Nie udało się wczytać danych. Odśwież stronę.';
+        overlay.textContent = t().loadFailed;
       }
       const statusText = document.getElementById('status-text');
-      if (statusText) statusText.textContent = 'Brak danych lokalnych';
+      if (statusText) statusText.textContent = t().noLocalData;
     }
   }
 
@@ -273,8 +264,8 @@ class PaczkoMapaApp {
   }
 
   private handleLocateState(state: LocateState, message?: string): void {
-    if (state === 'locating') announce('Ustalanie lokalizacji…');
-    if (state === 'found') announce('Pokazano Twoją lokalizację na mapie.');
+    if (state === 'locating') announce(t().locating);
+    if (state === 'found') announce(t().located);
     if (state === 'found' && this.mobileQuery.matches && this.isDrawerOpen()) {
       this.setSidebarOpen(false, { restoreFocus: false });
       this.map.focusMap();
@@ -296,7 +287,7 @@ class PaczkoMapaApp {
 
     sidebar.inert = mobile && !open;
     document.getElementById('sidebar-backdrop')?.classList.toggle('hidden', !modal);
-    document.getElementById('btn-sidebar-toggle')?.setAttribute('aria-expanded', modal ? 'true' : 'false');
+    document.getElementById('btn-mobile-search')?.setAttribute('aria-expanded', modal ? 'true' : 'false');
     document.querySelectorAll<HTMLElement>('.map-stage, .skip-link').forEach((el) => {
       el.inert = modal;
     });
@@ -321,13 +312,13 @@ class PaczkoMapaApp {
     const isOpen = sidebar.classList.contains('open');
     this.applyDrawerModality(isOpen);
     if (this.mobileQuery.matches && !isOpen && hadFocus) {
-      document.getElementById('btn-sidebar-toggle')?.focus();
+      document.getElementById('btn-mobile-search')?.focus();
     }
   }
 
   private setSidebarOpen(
     open: boolean,
-    options: { focusTarget?: 'search' | 'close'; opener?: HTMLElement | null; restoreFocus?: boolean } = {},
+    options: { opener?: HTMLElement | null; restoreFocus?: boolean } = {},
   ): void {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
@@ -344,16 +335,10 @@ class PaczkoMapaApp {
     this.applyDrawerModality(open);
 
     if (open && this.mobileQuery.matches) {
-      window.setTimeout(() => {
-        if (options.focusTarget === 'search') {
-          document.getElementById('search-input')?.focus();
-        } else {
-          document.getElementById('btn-sidebar-close')?.focus();
-        }
-      }, 60);
+      window.setTimeout(() => document.getElementById('search-input')?.focus(), 60);
     } else if (!open && wasOpen && this.mobileQuery.matches) {
       if (options.restoreFocus !== false) {
-        (this.lastDrawerOpener ?? document.getElementById('btn-sidebar-toggle'))?.focus();
+        (this.lastDrawerOpener ?? document.getElementById('btn-mobile-search'))?.focus();
       }
       this.lastDrawerOpener = null;
     }
@@ -373,23 +358,21 @@ class PaczkoMapaApp {
       badge.textContent = String(activeFilterCount);
       badge.classList.toggle('hidden', activeFilterCount === 0);
     }
-    document
-      .getElementById('btn-sidebar-toggle')
-      ?.setAttribute(
-        'aria-label',
-        activeFilterCount === 0
-          ? 'Filtry'
-          : `Filtry ${activeFilterCount} ${pluralizePl(activeFilterCount, 'aktywny', 'aktywne', 'aktywnych')}`,
-      );
+    const searchLabel =
+      activeFilterCount === 0
+        ? t().searchAndFilters
+        : `${t().searchAndFilters}, ${t().activeFilters(activeFilterCount)}`;
+    const searchBtn = document.getElementById('btn-mobile-search');
+    searchBtn?.setAttribute('aria-label', searchLabel);
+    searchBtn?.setAttribute('title', searchLabel);
 
     document.getElementById('btn-reset-filters')?.classList.toggle('hidden', activeFilterCount === 0);
 
     const drawerCta = document.getElementById('btn-drawer-apply');
     if (drawerCta) {
-      drawerCta.textContent =
-        filteredCount === 0
-          ? 'Brak punktów — wróć do mapy'
-          : `Pokaż ${formatInt(filteredCount)} pkt`;
+      drawerCta.textContent = this.dataLoaded
+        ? `${t().backToMap} (${t().points(filteredCount)})`
+        : t().backToMap;
     }
 
     document
@@ -403,8 +386,8 @@ class PaczkoMapaApp {
 
     const last = this.globalMeta.last_scan_at;
     statusText.textContent = last
-      ? `Ostatnia aktualizacja: ${formatRelativeTime(last)}`
-      : 'Brak wykonanych skanów';
+      ? t().lastUpdate(formatRelativeTime(last))
+      : t().noScans;
   }
 
   private renderCarrierList(): void {
@@ -414,8 +397,8 @@ class PaczkoMapaApp {
     const allRow = `
       <label class="carrier-item">
         <input type="checkbox" id="toggle-all-carriers" />
-        <span class="carrier-name">Razem<span class="sr-only">, wszyscy przewoźnicy</span></span>
-        <span class="carrier-count">${formatInt(total)}<span class="sr-only"> ${pluralizePl(total, 'punkt', 'punkty', 'punktów')}</span></span>
+        <span class="carrier-name">${t().total}<span class="sr-only">${t().totalNote}</span></span>
+        <span class="carrier-count"><span aria-hidden="true">${formatInt(total)}</span><span class="sr-only">${t().points(total)}</span></span>
       </label>
     `;
     const allContainer = document.getElementById('carrier-all');
@@ -429,7 +412,7 @@ class PaczkoMapaApp {
           <input type="checkbox" data-carrier="${id}" ${checked ? 'checked' : ''} />
           ${renderCarrierBadgeSvg(id)}
           <span class="carrier-name">${escapeHtml(meta.name)}</span>
-          <span class="carrier-count">${formatInt(count)}<span class="sr-only"> ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}</span></span>
+          <span class="carrier-count"><span aria-hidden="true">${formatInt(count)}</span><span class="sr-only">${t().points(count)}</span></span>
         </label>
       `;
     }).join('');
@@ -513,8 +496,8 @@ class PaczkoMapaApp {
     if (this.dataLoaded) {
       announce(
         filtered.length === 0
-          ? 'Brak punktów dla wybranych filtrów.'
-          : `${formatInt(filtered.length)} ${pluralizePl(filtered.length, 'punkt pasuje', 'punkty pasują', 'punktów pasuje')} do filtrów.`,
+          ? t().noPointsAnnounce
+          : t().filtersMatch(filtered.length),
       );
     }
 
@@ -636,16 +619,33 @@ class PaczkoMapaApp {
     this.map.setSelectedPoint(rec.id);
 
     const meta = CARRIER_META[rec.carrier];
+    const typeName = rec.type === 'locker' ? t().locker : t().pickupPoint;
+    const ghostRow = `<div class="point-row" aria-hidden="true"><span class="ghost ghost-line"></span><span class="ghost ghost-line"></span></div>`;
     body.innerHTML = `
       <div class="point-head">
         ${renderCarrierBadgeSvg(rec.carrier)}
-        <span class="carrier-label">${escapeHtml(meta.short)}</span>
-        ${rec.is247 ? '<span class="type-badge badge-247">24/7</span>' : ''}
+        <span class="carrier-label">${escapeHtml(meta.name)}</span>
       </div>
       <h3 id="point-card-title" aria-level="2">${escapeHtml(rec.name)}</h3>
-      <div class="point-row"><strong>Typ:</strong> ${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</div>
-      <div class="muted small">Wczytywanie szczegółów…</div>
+      <div class="point-row"><strong>${t().typeLabel}</strong> ${typeName} <span class="ghost ghost-inline" style="width:130px;height:18px" aria-hidden="true"></span></div>
+      <div class="point-row point-code">
+        <strong>${t().codeLabel}</strong>
+        <span>${escapeHtml(rec.external_id)}</span>
+        <span class="ghost" style="width:80px;height:24px;margin-block:-3px" aria-hidden="true"></span>
+      </div>
+      <span class="sr-only">${t().loadingDetails}</span>
+      ${ghostRow}
+      ${ghostRow}
+      <div class="ghost ghost-box" aria-hidden="true"></div>
+      ${ghostRow}
+      <div class="point-actions" aria-hidden="true">
+        <span class="ghost" style="height:38px"></span>
+        <span class="ghost" style="height:34px"></span>
+      </div>
+      <div class="ghost ghost-box" aria-hidden="true"></div>
     `;
+    body.setAttribute('aria-busy', 'true');
+    announce(t().loadingDetails);
     document.getElementById('btn-close-card')?.focus({ preventScroll: true });
     this.keepCardPointVisible(rec);
     this.map.syncObscuredMarkers();
@@ -675,25 +675,25 @@ class PaczkoMapaApp {
     const hours = summarizeOpeningHours(detail?.opening_hours, Boolean(detail?.is_24_7 || rec.is247));
     let hoursHtml = '';
     if (hours) {
-      const alwaysOpen = hours.todaySummary === 'Czynne 24/7';
+      const alwaysOpen = hours.todaySummary === t().alwaysOpen;
       const summaryText =
-        hours.status === 'closed' ? hours.todaySummary.replace(': nieczynne', '') : hours.todaySummary;
+        hours.status === 'closed' ? hours.todaySummary.replace(`: ${t().closedDay}`, '') : hours.todaySummary;
       const statusPill =
         hours.status === 'open' && !alwaysOpen
-          ? '<span class="hours-pill hours-open">Otwarte</span>'
+          ? `<span class="hours-pill hours-open">${t().openPill}</span>`
           : hours.status === 'closed'
-            ? '<span class="hours-pill hours-closed">Nieczynne</span>'
+            ? `<span class="hours-pill hours-closed">${t().closedPill}</span>`
             : '';
       if (hours.lines.length > 0 || hours.notices.length > 0 || hours.fallbackRaw) {
         const scheduleBody =
           hours.lines.length > 0
             ? `<div class="hours-grid">${hours.lines.map((l) => `<div>${escapeHtml(l)}</div>`).join('')}</div>`
             : hours.fallbackRaw
-              ? `<div class="hours-raw">${escapeHtml(hours.fallbackRaw)}</div>`
+              ? `<div class="hours-raw" lang="pl">${escapeHtml(hours.fallbackRaw)}</div>`
               : '';
         const noticesHtml =
           hours.notices.length > 0
-            ? `<div class="hours-notices">${hours.notices.map((n) => `<div>${escapeHtml(n)}</div>`).join('')}</div>`
+            ? `<div class="hours-notices">${hours.notices.map((n) => `<div lang="pl">${escapeHtml(n)}</div>`).join('')}</div>`
             : '';
         hoursHtml = `
           <details class="hours-details">
@@ -710,62 +710,63 @@ class PaczkoMapaApp {
     }
 
     const osmLabels: Record<string, string> = {
-      street: 'adres',
-      building: 'adres',
-      city: 'adres',
-      postal_code: 'adres',
-      location_description: 'opis miejsca',
-      opening_hours: 'godziny otwarcia',
-      wheelchair_accessible: 'dostępność',
+      street: t().osmAddress,
+      building: t().osmAddress,
+      city: t().osmAddress,
+      postal_code: t().osmAddress,
+      location_description: t().osmDescription,
+      opening_hours: t().osmHours,
+      wheelchair_accessible: t().osmAccessibility,
     };
     const osmFields = [...new Set((detail?.osm?.fields ?? []).map((f) => osmLabels[f] ?? f))];
     const osmHtml = detail?.osm
-      ? `<div class="muted small point-row">Uzupełnione z <a href="https://www.openstreetmap.org/${escapeHtml(detail.osm.id)}" target="_blank" rel="noopener">OpenStreetMap${NEW_TAB_NOTE}</a>: ${escapeHtml(osmFields.join(', '))}</div>`
+      ? `<div class="muted small point-row">${t().osmFilled} <a href="https://www.openstreetmap.org/${escapeHtml(detail.osm.id)}" target="_blank" rel="noopener">OpenStreetMap${newTabNote()}</a>: ${escapeHtml(osmFields.join(', '))}</div>`
       : '';
 
     body.innerHTML = `
       <div class="point-head">
         ${renderCarrierBadgeSvg(rec.carrier)}
         <span class="carrier-label">${escapeHtml(meta.name)}</span>
-        ${detail?.wheelchair_accessible ? '<span class="type-badge">Dostępny dla wózków</span>' : ''}
       </div>
       <h3 id="point-card-title" aria-level="2">${escapeHtml(pointName)}</h3>
-      <div class="point-row"><strong>Typ:</strong> ${rec.type === 'locker' ? 'Automat' : 'Punkt odbioru'}</div>
+      <div class="point-row"><strong>${t().typeLabel}</strong> ${typeName}${detail?.wheelchair_accessible ? ` <span class="type-badge">${t().wheelchair}</span>` : ''}</div>
       <div class="point-row point-code">
-        <strong>Kod:</strong>
+        <strong>${t().codeLabel}</strong>
         <span>${escapeHtml(rec.external_id)}</span>
-        <button id="btn-copy-code" class="code-copy-btn" type="button"><span id="copy-code-label">Kopiuj</span><span class="sr-only"> kod punktu ${escapeHtml(rec.external_id)}</span>${ICON_COPY}</button>
+        <button id="btn-copy-code" class="code-copy-btn" type="button"><span id="copy-code-label">${t().copy}</span><span class="sr-only"> ${t().copyCodeNote(escapeHtml(rec.external_id))}</span>${ICON_COPY}</button>
       </div>
-      ${fullAddr ? `<div class="point-row"><strong>Adres:</strong> ${escapeHtml(fullAddr)}</div>` : ''}
-      ${showPartner ? `<div class="point-row"><strong>Partner:</strong> ${escapeHtml(detail!.partner!)}</div>` : ''}
-      ${detail?.location_description ? `<div class="point-row"><strong>Lokalizacja:</strong> ${escapeHtml(detail.location_description)}</div>` : ''}
+      ${fullAddr ? `<div class="point-row point-address"><strong>${t().addressLabel}</strong> ${escapeHtml(fullAddr)}<button id="btn-copy-address" class="code-copy-btn" type="button"><span id="copy-address-label">${t().copy}</span><span class="sr-only"> ${t().copyAddressNote}</span>${ICON_COPY}</button></div>` : ''}
+      ${showPartner ? `<div class="point-row"><strong>${t().partnerLabel}</strong> ${escapeHtml(detail!.partner!)}</div>` : ''}
+      ${detail?.location_description ? `<div class="point-row"><strong>${t().locationLabel}</strong> <span lang="pl">${escapeHtml(detail.location_description)}</span></div>` : ''}
       ${hoursHtml}
       ${osmHtml}
-      ${failed ? '<div class="muted small point-row">Nie udało się pobrać pełnych szczegółów punktu.</div>' : ''}
+      ${failed ? `<div class="muted small point-row">${t().detailsFailed}</div>` : ''}
 
       <div class="point-actions">
         <a class="btn btn-primary point-nav-btn" href="${navUrl}" target="_blank" rel="noopener">
           ${ICON_NAV}
-          <span>Nawiguj</span>${NEW_TAB_NOTE}
+          <span>${t().navigate}</span>${newTabNote()}
         </a>
         <div class="point-secondary-links">
-          <a class="btn btn-sm btn-outline" href="${aUrl}" target="_blank" rel="noopener">Apple Maps${NEW_TAB_NOTE}</a>
-          <a class="btn btn-sm btn-outline" href="${oUrl}" target="_blank" rel="noopener">OSM${NEW_TAB_NOTE}</a>
-          <button id="btn-copy-coords" class="btn btn-sm btn-ghost" type="button">Kopiuj GPS</button>
+          <a class="btn btn-sm btn-outline" href="${aUrl}" target="_blank" rel="noopener">Apple Maps${newTabNote()}</a>
+          <a class="btn btn-sm btn-outline" href="${oUrl}" target="_blank" rel="noopener">OSM${newTabNote()}</a>
+          <button id="btn-copy-coords" class="btn btn-sm btn-ghost" type="button">${t().copyGps}</button>
         </div>
       </div>
 
       <details class="freshness-details">
         <summary>
-          <span>Historia zmian</span>
+          <span>${t().history}</span>
         </summary>
         <div class="freshness-rows">
-          <div><span>Dodano:</span> <strong>${escapeHtml(formatDateTime(detail?.created_at ?? null))}</strong></div>
-          <div><span>Ostatnia zmiana:</span> <strong>${escapeHtml(formatDateTime(detail?.updated_at ?? null))}</strong></div>
-          <div><span>Ostatni skan:</span> <strong>${escapeHtml(formatDateTime(detail?.last_scanned_at ?? null))}</strong></div>
+          <div><span>${t().added}</span> <strong>${escapeHtml(formatDateTime(detail?.created_at ?? null))}</strong></div>
+          <div><span>${t().changed}</span> <strong>${escapeHtml(formatDateTime(detail?.updated_at ?? null))}</strong></div>
+          <div><span>${t().scanned}</span> <strong>${escapeHtml(formatDateTime(detail?.last_scanned_at ?? null))}</strong></div>
         </div>
       </details>
     `;
+    body.removeAttribute('aria-busy');
+    if (failed) announce(t().detailsFailed);
 
     card.scrollTop = 0;
     this.keepCardPointVisible(rec);
@@ -783,12 +784,17 @@ class PaczkoMapaApp {
 
     document.getElementById('btn-copy-code')?.addEventListener('click', () => {
       const labelEl = document.getElementById('copy-code-label');
-      if (labelEl) copyText(rec.external_id, labelEl, 'Skopiowano!', 'Kopiuj');
+      if (labelEl) copyText(rec.external_id, labelEl, t().copied, t().copy);
+    });
+
+    document.getElementById('btn-copy-address')?.addEventListener('click', () => {
+      const labelEl = document.getElementById('copy-address-label');
+      if (labelEl) copyText(fullAddr, labelEl, t().copied, t().copy);
     });
 
     document.getElementById('btn-copy-coords')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
-      copyText(`${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}`, btn, 'Skopiowano!', 'Kopiuj GPS');
+      copyText(`${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}`, btn, t().copied, t().copyGps);
     });
   }
 
@@ -804,8 +810,8 @@ class PaczkoMapaApp {
         m.last_status === 'ok'
           ? '<span class="pill-ok">OK</span>'
           : m.last_status === 'error'
-            ? '<span class="pill-err">Błąd</span>'
-            : '<span class="pill-warn">Nigdy</span>';
+            ? `<span class="pill-err">${t().statusError}</span>`
+            : `<span class="pill-warn">${t().statusNever}</span>`;
       return `
         <tr>
           <th scope="row" style="${ROW_HEADER_STYLE}"><span class="table-carrier">${renderCarrierBadgeSvg(id)} <strong>${escapeHtml(meta.name)}</strong></span></th>
@@ -825,8 +831,8 @@ class PaczkoMapaApp {
         m.last_status === 'ok'
           ? '<span class="pill-ok">OK</span>'
           : m.last_status === 'error'
-            ? '<span class="pill-err">Błąd</span>'
-            : '<span class="pill-warn">Nigdy</span>';
+            ? `<span class="pill-err">${t().statusError}</span>`
+            : `<span class="pill-warn">${t().statusNever}</span>`;
       return `
         <div class="status-card">
           <div class="status-card-top">
@@ -834,39 +840,39 @@ class PaczkoMapaApp {
             ${statusBadge}
           </div>
           <div class="status-card-meta">
-            <span><strong>${formatInt(m.total_active)}</strong> aktywnych</span>
-            <span class="muted">${formatInt(m.lockers_active)} ${pluralizePl(m.lockers_active, 'automat', 'automaty', 'automatów')} · ${formatInt(m.pudo_active)} ${pluralizePl(m.pudo_active, 'punkt', 'punkty', 'punktów')}</span>
+            <span><strong>${t().activeCount(m.total_active)}</strong></span>
+            <span class="muted">${t().lockers(m.lockers_active)} · ${t().points(m.pudo_active)}</span>
           </div>
-          <div class="muted small">Ostatni skan: ${escapeHtml(formatDateShort(m.last_success_at))}</div>
+          <div class="muted small">${t().scanned} ${escapeHtml(formatDateShort(m.last_success_at))}</div>
         </div>
       `;
     }).join('');
 
     body.innerHTML = `
       <p class="muted">
-        Ostatni globalny skan: <strong>${escapeHtml(formatDateTime(this.globalMeta.last_scan_at))}</strong> (${escapeHtml(formatRelativeTime(this.globalMeta.last_scan_at))}).
-        Łącznie aktywnych punktów: <strong>${formatInt(this.globalMeta.total_active)}</strong>
-        (${formatInt(this.globalMeta.total_lockers_active)} ${pluralizePl(this.globalMeta.total_lockers_active, 'automat', 'automaty', 'automatów')}, ${formatInt(this.globalMeta.total_pudo_active)} ${pluralizePl(this.globalMeta.total_pudo_active, 'punkt', 'punkty', 'punktów')}).
+        ${t().lastGlobalScan} <strong>${escapeHtml(formatDateTime(this.globalMeta.last_scan_at))}</strong> (${escapeHtml(formatRelativeTime(this.globalMeta.last_scan_at))}).
+        ${t().activeTotal} <strong>${formatInt(this.globalMeta.total_active)}</strong>
+        (${t().lockers(this.globalMeta.total_lockers_active)}, ${t().points(this.globalMeta.total_pudo_active)}).
       </p>
       <div class="status-cards-mobile">${mobileCards}</div>
-      <div class="table-scroll status-table-desktop" tabindex="0" role="region" aria-label="Tabela statusu źródeł">
+      <div class="table-scroll status-table-desktop" tabindex="0" role="region" aria-label="${t().statusTableLabel}">
         <table class="data-table">
-          <caption class="sr-only">Status skanowania i liczba punktów według przewoźnika</caption>
+          <caption class="sr-only">${t().statusCaption}</caption>
           <thead>
             <tr>
-              <th scope="col">Przewoźnik</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="num">Aktywne</th>
-              <th scope="col" class="num">Automaty</th>
-              <th scope="col" class="num">Punkty</th>
-              <th scope="col">Ostatni udany skan</th>
+              <th scope="col">${t().carrier}</th>
+              <th scope="col">${t().status}</th>
+              <th scope="col" class="num">${t().active}</th>
+              <th scope="col" class="num">${t().typeLockers}</th>
+              <th scope="col" class="num">${t().typePoints}</th>
+              <th scope="col">${t().lastSuccess}</th>
             </tr>
           </thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
       <p class="muted small">
-        Uwaga: <strong>Allegro One Box</strong> nie jest obecnie pobierany ze względu na bramkę antybotową DataDome (HTTP 403). PaczkoMapa nie obchodzi zabezpieczeń antybotowych ani CAPTCHA.
+        ${t().allegroNote}
       </p>
     `;
     this.showDialog(dialog);
@@ -894,19 +900,18 @@ class PaczkoMapaApp {
         const suffix = file.path.endsWith('.zip') ? ' ZIP' : '';
         return `<a href="${escapeHtml(file.path)}" download>${escapeHtml(label)}${suffix} (${formatBytes(file.bytes)})</a>`;
       };
-      if (entry.files.gpx_lockers) links.push(formatLink('GPX automaty', entry.files.gpx_lockers));
+      if (entry.files.gpx_lockers) links.push(formatLink(t().linkGpxLockers, entry.files.gpx_lockers));
       if (entry.files.geojson_osm_lockers) links.push(formatLink('GeoJSON OSM', entry.files.geojson_osm_lockers));
-      links.push(formatLink('CSV całość', entry.files.csv_all));
+      links.push(formatLink(t().linkCsvAll, entry.files.csv_all));
       return links;
     };
     const buildKmzNote = (entry: ExportsManifest['carriers'][number]): string => {
       const kmzCount = entry.files.google_mymaps_kmz.length;
       if (kmzCount === 0) return '—';
-      const word = pluralizePl(kmzCount, 'plik', 'pliki', 'plików');
-      return `<details class="kmz-details"><summary>${kmzCount} ${word} KMZ ≤\u00A02\u00A0000 pkt</summary><ul class="kmz-list">${entry.files.google_mymaps_kmz
+      return `<details class="kmz-details"><summary>${t().kmzSummary(kmzCount)}</summary><ul class="kmz-list">${entry.files.google_mymaps_kmz
         .map((f) => {
           const label = f.filename.split('/').pop() ?? f.filename;
-          return `<li><a href="${escapeHtml(f.filename)}" download>${escapeHtml(label)}</a> <span class="muted">(${formatInt(f.count)} pkt, ${formatBytes(f.bytes)})</span></li>`;
+          return `<li><a href="${escapeHtml(f.filename)}" download>${escapeHtml(label)}</a> <span class="muted">(${t().points(f.count)}, ${formatBytes(f.bytes)})</span></li>`;
         })
         .join('')}</ul></details>`;
     };
@@ -932,7 +937,7 @@ class PaczkoMapaApp {
           <div class="status-card">
             <div class="status-card-top">
               <span class="table-carrier">${renderCarrierBadgeSvg(entry.carrier)} <strong>${escapeHtml(meta.name)}</strong></span>
-              <span class="muted small">${formatInt(entry.lockers_count)} ${pluralizePl(entry.lockers_count, 'automat', 'automaty', 'automatów')}</span>
+              <span class="muted small">${t().lockers(entry.lockers_count)}</span>
             </div>
             <div class="export-card-links small">${buildPrebuiltLinks(entry).join(' · ')}</div>
             <div class="small muted">${buildKmzNote(entry)}</div>
@@ -941,28 +946,28 @@ class PaczkoMapaApp {
       })
       .join('');
 
-    let exportNote = 'Przybliż mapę na swoją okolicę i ustaw filtry przewoźników, a następnie pobierz plik bezpośrednio w przeglądarce.';
+    let exportNote = t().exportNote;
     if (isEmpty) {
-      exportNote = 'Brak punktów w bieżącym widoku mapy. Oddal mapę lub zmień filtry, aby włączyć eksport widoku.';
+      exportNote = t().exportEmpty;
     } else if (overBulkLimit) {
-      exportNote = `W widoku jest ${formatInt(total)} pkt (powyżej limitu ${formatInt(VIEWPORT_EXPORT_LIMIT)} dla eksportu GPX/GeoJSON/CSV w przeglądarce). Przybliż mapę albo użyj gotowych paczek poniżej. Pliki KMZ i VCF wyeksportują punkty najbliższe środka mapy.`;
+      exportNote = t().exportOverLimit(total, VIEWPORT_EXPORT_LIMIT);
     } else if (overMyMaps) {
-      exportNote += ' <strong>Uwaga Google My Maps:</strong> w widoku jest ponad 2\u00A0000 punktów — plik KMZ zapisze 2\u00A0000 najbliższych środka mapy.';
+      exportNote += ` ${t().myMapsWarning}`;
     }
 
     body.innerHTML = `
       <div class="export-card">
-        <h3>1. Eksport bieżącego widoku mapy (${formatInt(total)} pkt)</h3>
+        <h3>${t().viewExportHeading(total)}</h3>
         <p class="muted small">${exportNote}</p>
         <div class="export-buttons">
           <button id="exp-kmz" class="btn btn-primary" type="button" ${disabledAll}>
-            Google My Maps (.kmz)${overMyMaps && !isEmpty ? ' · 2\u00A0000 najbliższych' : ''}
+            Google My Maps (.kmz)${overMyMaps && !isEmpty ? ` · ${t().nearest2000}` : ''}
           </button>
           <button id="exp-gpx" class="btn btn-outline" type="button" ${disabledBulk}>OsmAnd / Organic Maps (.gpx)</button>
           <button id="exp-geojson" class="btn btn-outline" type="button" ${disabledBulk}>GeoJSON (.geojson)</button>
           <button id="exp-csv" class="btn btn-outline" type="button" ${disabledBulk}>CSV (.csv)</button>
           <button id="exp-vcf" class="btn btn-outline" type="button" ${disabledAll}>
-            Apple Kontakty (.vcf${overVcf && !isEmpty ? ' · 200 najbliższych' : ', max 200'})
+            ${t().contacts} (.vcf${overVcf && !isEmpty ? ` · ${t().contactsOver}` : `, ${t().contactsMax}`})
           </button>
         </div>
         <div id="export-feedback" class="small muted" role="status" aria-live="polite"></div>
@@ -971,27 +976,18 @@ class PaczkoMapaApp {
       <div class="guide-grid">
         <div>
           <h4>Google My Maps</h4>
-          <ol class="small">
-            <li>Wejdź na <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">google.com/maps/d${NEW_TAB_NOTE}</a> → <em>Utwórz nową mapę</em>.</li>
-            <li>Kliknij <em>Importuj</em> na warstwie i wgraj pobrany plik <code>.kmz</code> (limit: 2\u00A0000 pkt / warstwę, 10 warstw / mapę).</li>
-            <li>Lista pojawi się również w aplikacji Google Maps w zakładce <em>Zapisane → Mapy</em>.</li>
+          <ol class="small">${t().guideMyMaps(newTabNote())}
           </ol>
         </div>
         <div>
           <h4>OsmAnd / Organic Maps (OSM)</h4>
-          <ol class="small">
-            <li>Pobierz plik <code>.gpx</code> (zawiera kolory i kategorie dla OsmAnd).</li>
-            <li>Otwórz go na telefonie w aplikacji <strong>Organic Maps</strong>, <strong>CoMaps</strong> lub <strong>OsmAnd</strong>.</li>
-            <li>Wszystkie punkty zapiszą się jako osobna warstwa zakładek offline.</li>
+          <ol class="small">${t().guideOsm}
           </ol>
         </div>
         <div>
           <h4>Apple Maps (iOS / macOS)</h4>
           <p class="small">
-            Apple Maps nie obsługuje natywnego importu plików KML/GPX do Przewodników. Możesz:
-            (a) otworzyć dowolny punkt przez przycisk <em>Apple Maps</em>,
-            (b) zaimportować <code>.vcf</code> do Kontaktów (do 200 punktów) albo
-            (c) użyć darmowej aplikacji <strong>Organic Maps</strong> / <strong>OsmAnd</strong> z plikiem <code>.gpx</code>.
+            ${t().guideApple}
           </p>
         </div>
       </div>
@@ -999,13 +995,13 @@ class PaczkoMapaApp {
       ${
         prebuiltRows
           ? `
-        <h3>2. Gotowe paczki ogólnopolskie</h3>
+        <h3>${t().packsHeading}</h3>
         <div class="exports-cards-mobile">${prebuiltCards}</div>
-        <div class="table-scroll exports-table-desktop" tabindex="0" role="region" aria-label="Tabela paczek do pobrania">
+        <div class="table-scroll exports-table-desktop" tabindex="0" role="region" aria-label="${t().packsTableLabel}">
           <table class="data-table">
-            <caption class="sr-only">Gotowe paczki ogólnopolskie według przewoźnika</caption>
+            <caption class="sr-only">${t().packsCaption}</caption>
             <thead>
-              <tr><th scope="col">Przewoźnik</th><th scope="col" class="num">Automaty</th><th scope="col">Pobierz</th><th scope="col">Google My Maps</th></tr>
+              <tr><th scope="col">${t().carrier}</th><th scope="col" class="num">${t().typeLockers}</th><th scope="col">${t().download}</th><th scope="col">Google My Maps</th></tr>
             </thead>
             <tbody>${prebuiltRows}</tbody>
           </table>
@@ -1014,7 +1010,7 @@ class PaczkoMapaApp {
           : ''
       }
       <p class="small muted">
-        Statyczne API JSON: <code>/api/v1/meta.json</code>, <code>/api/v1/carriers.json</code>, <code>/data/index/&lt;carrier&gt;.compact.json</code>, <code>/api/v1/shards/&lt;carrier&gt;/&lt;00..3f&gt;.json</code>.
+        ${t().staticApi} <code>/api/v1/meta.json</code>, <code>/api/v1/carriers.json</code>, <code>/data/index/&lt;carrier&gt;.compact.json</code>, <code>/api/v1/shards/&lt;carrier&gt;/&lt;00..3f&gt;.json</code>.
       </p>
     `;
 
@@ -1025,29 +1021,29 @@ class PaczkoMapaApp {
         if (fb) {
           fb.textContent =
             r.truncated || visibleResult.truncated
-              ? `Wyeksportowano ${formatInt(r.exported)} z ${formatInt(total)} punktów najbliższych środka mapy (limit warstwy Google My Maps).`
-              : `Pobrano KMZ (${formatInt(r.exported)} pkt).`;
+              ? t().exportedKmzPartial(r.exported, total)
+              : t().downloaded('KMZ', r.exported);
         }
       });
       document.getElementById('exp-gpx')?.addEventListener('click', () => {
         exportViewportGpx(visibleResult.points);
-        if (fb) fb.textContent = `Pobrano GPX (${formatInt(total)} pkt).`;
+        if (fb) fb.textContent = t().downloaded('GPX', total);
       });
       document.getElementById('exp-geojson')?.addEventListener('click', () => {
         exportViewportGeoJson(visibleResult.points);
-        if (fb) fb.textContent = `Pobrano GeoJSON (${formatInt(total)} pkt).`;
+        if (fb) fb.textContent = t().downloaded('GeoJSON', total);
       });
       document.getElementById('exp-csv')?.addEventListener('click', () => {
         exportViewportCsv(visibleResult.points);
-        if (fb) fb.textContent = `Pobrano CSV (${formatInt(total)} pkt).`;
+        if (fb) fb.textContent = t().downloaded('CSV', total);
       });
       document.getElementById('exp-vcf')?.addEventListener('click', () => {
         const r = exportViewportVcf(visibleResult.points);
         if (fb) {
           fb.textContent =
             r.truncated || visibleResult.truncated
-              ? `Wyeksportowano ${formatInt(r.exported)} z ${formatInt(total)} punktów najbliższych środka mapy (limit pliku .vcf).`
-              : `Pobrano vCard (${formatInt(r.exported)} pkt).`;
+              ? t().exportedVcfPartial(r.exported, total)
+              : t().downloaded('vCard', r.exported);
         }
       });
     }
@@ -1109,7 +1105,7 @@ class PaczkoMapaApp {
     this.hideSearchResults();
     this.setSearchStatus('');
     this.map.fitBBox(city.bbox, 14);
-    announce(`Mapa pokazuje: ${city.city}.`);
+    announce(t().mapShows(city.city));
     this.closeDrawerToMap();
   }
 
@@ -1123,23 +1119,23 @@ class PaczkoMapaApp {
     }
     if (this.typeFilter !== 'all' && this.typeFilter !== rec.type) {
       this.setTypeFilter('all');
-      restoredReasons.push('typ punktu');
+      restoredReasons.push(t().restoredType);
     }
     if (this.only247 && !rec.is247) {
       this.only247 = false;
-      const t = document.getElementById('toggle-247') as HTMLInputElement | null;
-      if (t) t.checked = false;
+      const toggle = document.getElementById('toggle-247') as HTMLInputElement | null;
+      if (toggle) toggle.checked = false;
       restoredReasons.push('24/7');
     }
     if (this.onlyOpenNow && !this.isOpenNow(rec)) {
       this.onlyOpenNow = false;
-      const t = document.getElementById('toggle-open-now') as HTMLInputElement | null;
-      if (t) t.checked = false;
-      restoredReasons.push('czynne teraz');
+      const toggle = document.getElementById('toggle-open-now') as HTMLInputElement | null;
+      if (toggle) toggle.checked = false;
+      restoredReasons.push(t().restoredOpenNow);
     }
     if (restoredReasons.length > 0) {
       this.applyFilters();
-      this.showToast(`Dostosowano filtry (${restoredReasons.join(', ')}), aby pokazać punkt.`);
+      this.showToast(t().filtersAdjusted(restoredReasons.join(', ')));
     }
 
     this.hideSearchResults();
@@ -1170,7 +1166,7 @@ class PaczkoMapaApp {
           <span class="city-pin-badge">${ICON_CITY}</span>
           <span class="hit-main">
             <strong>${escapeHtml(c.city)}</strong>
-            <span class="muted small">Pokaż ${formatInt(c.count)} pkt w mieście</span>
+            <span class="muted small">${t().showInCity(c.count)}</span>
           </span>
         </button>
       `);
@@ -1180,7 +1176,7 @@ class PaczkoMapaApp {
     for (let i = 0; i < hits.length; i++) {
       const r = hits[i]!;
       const sub = [r.external_id, r.postal, r.city].filter(Boolean).join(' · ');
-      const inactiveNote = !this.activeCarriers.has(r.carrier) ? ' · ukryty filtr' : '';
+      const inactiveNote = !this.activeCarriers.has(r.carrier) ? ` · ${t().hiddenByFilter}` : '';
       parts.push(`
         <button type="button" id="search-opt-${optIdx}" class="search-hit" role="option" aria-selected="false" tabindex="-1" data-hit="${i}">
           ${renderCarrierBadgeSvg(r.carrier)}
@@ -1200,15 +1196,15 @@ class PaczkoMapaApp {
           <button type="button" id="search-opt-0" class="search-hit search-hit-address" role="option" aria-selected="false" tabindex="-1" data-geocode-trigger="1">
             <span class="address-pin-badge">${ICON_PIN}</span>
             <span class="hit-main">
-              <strong>Szukaj adresu „${escapeHtml(query)}” na mapie</strong>
-              <span class="muted small">Brak punktów o tej nazwie · naciśnij Enter lub kliknij</span>
+              <strong>${t().searchAddress(escapeHtml(query))}</strong>
+              <span class="muted small">${t().noSuchName}</span>
             </span>
           </button>
         `);
       } else {
         resultsEl.innerHTML = '';
         this.hideSearchResults();
-        this.setSearchStatus('Brak dopasowań wśród punktów. Wpisz pełniejszy kod, miasto lub adres.');
+        this.setSearchStatus(t().noMatches);
         return;
       }
     }
@@ -1220,8 +1216,8 @@ class PaczkoMapaApp {
     const count = cities.length + hits.length;
     announce(
       count === 0
-        ? 'Brak punktów o tej nazwie. Dostępne wyszukanie adresu.'
-        : `${count} ${pluralizePl(count, 'wynik', 'wyniki', 'wyników')} wyszukiwania. Użyj strzałek w górę i w dół.`,
+        ? t().noNameAnnounce
+        : t().results(count),
     );
 
     resultsEl.querySelectorAll<HTMLButtonElement>('[data-city-idx]').forEach((btn) => {
@@ -1254,14 +1250,14 @@ class PaczkoMapaApp {
         <span class="address-pin-badge">${ICON_PIN}</span>
         <span class="hit-main">
           <strong>${escapeHtml(place.displayName)}</strong>
-          <span class="muted small">Przybliżono adres na mapie · kliknij, aby wycentrować</span>
+          <span class="muted small">${t().addressZoomed}</span>
         </span>
       </button>
     `;
     resultsEl.classList.remove('hidden');
     input.setAttribute('aria-expanded', 'true');
     input.removeAttribute('aria-activedescendant');
-    announce(`Znaleziono adres: ${place.displayName}.`);
+    announce(t().addressFound(place.displayName));
     resultsEl.querySelector<HTMLButtonElement>('[data-address-hit]')?.addEventListener('click', () => {
       this.map.showSearchLocation(place);
       this.hideSearchResults();
@@ -1288,7 +1284,7 @@ class PaczkoMapaApp {
     }
 
     if (!this.dataLoaded) {
-      this.setSearchStatus('Wczytywanie bazy punktów…');
+      this.setSearchStatus(t().loadingIndex);
       nomBtn.classList.add('hidden');
       return;
     }
@@ -1298,7 +1294,7 @@ class PaczkoMapaApp {
     this.renderSearchOptions(trimmed, cities, hits);
 
     if (cities.length > 0 || hits.length > 0) {
-      nomBtn.textContent = `Szukaj adresu „${trimmed}” na mapie`;
+      nomBtn.textContent = t().searchAddress(trimmed);
       nomBtn.classList.remove('hidden');
       nomBtn.onclick = () => void this.geocodeAddress(trimmed, { closeDrawerOnSuccess: true });
     } else {
@@ -1313,7 +1309,7 @@ class PaczkoMapaApp {
     const trimmed = query.trim();
     const cacheKey = trimmed.toLowerCase();
     if (trimmed.length < 3) {
-      this.setSearchStatus('Wpisz co najmniej 3 znaki, aby wyszukać adres.');
+      this.setSearchStatus(t().minChars);
       return;
     }
 
@@ -1333,14 +1329,14 @@ class PaczkoMapaApp {
         nomBtn?.classList.add('hidden');
         if (options.closeDrawerOnSuccess) this.closeDrawerToMap();
       } else {
-        this.setSearchStatus(`Nie znaleziono adresu „${trimmed}” w Polsce.`, true);
+        this.setSearchStatus(t().addressNotFound(trimmed), true);
       }
       return;
     }
 
     const waitMs = NOMINATIM_MIN_INTERVAL_MS - (Date.now() - this.lastNominatimRequestAt);
     if (waitMs > 0) {
-      this.setSearchStatus('Odczekaj chwilę przed kolejnym wyszukaniem adresu.');
+      this.setSearchStatus(t().waitBeforeSearch);
       return;
     }
 
@@ -1348,24 +1344,24 @@ class PaczkoMapaApp {
     this.geocodeAbort = controller;
     const timeoutId = window.setTimeout(() => controller.abort('timeout'), NOMINATIM_TIMEOUT_MS);
     this.lastNominatimRequestAt = Date.now();
-    this.setSearchStatus(`Szukam adresu „${trimmed}” na mapie…`);
+    this.setSearchStatus(t().searchingAddress(trimmed));
 
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pl&accept-language=pl&q=${encodeURIComponent(trimmed)}`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pl&accept-language=${getLang()}&q=${encodeURIComponent(trimmed)}`;
       const res = await fetch(url, { signal: controller.signal });
       if (res.status === 429) {
-        this.setSearchStatus('Zbyt wiele zapytań do Nominatim. Spróbuj za chwilę.', true);
+        this.setSearchStatus(t().geocodeRateLimit, true);
         return;
       }
       if (!res.ok) {
-        this.setSearchStatus('Usługa wyszukiwania adresów zwróciła błąd.', true);
+        this.setSearchStatus(t().geocodeError, true);
         return;
       }
       const json: unknown = await res.json();
       if (controller.signal.aborted) return;
 
       if (!Array.isArray(json)) {
-        this.setSearchStatus('Nieprawidłowa odpowiedź usługi adresów.', true);
+        this.setSearchStatus(t().geocodeBadResponse, true);
         return;
       }
 
@@ -1381,15 +1377,15 @@ class PaczkoMapaApp {
       } else if (options.fallbackPoint) {
         this.selectPointFromSearch(options.fallbackPoint);
       } else {
-        this.setSearchStatus(`Nie znaleziono adresu „${trimmed}” w Polsce.`, true);
+        this.setSearchStatus(t().addressNotFound(trimmed), true);
       }
     } catch (err) {
       if (controller.signal.reason === 'timeout') {
-        this.setSearchStatus('Przekroczono czas oczekiwania na usługę adresów.', true);
+        this.setSearchStatus(t().geocodeTimeout, true);
         return;
       }
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      this.setSearchStatus('Nie udało się połączyć z usługą adresów (OSM Nominatim).', true);
+      this.setSearchStatus(t().geocodeOffline, true);
     } finally {
       clearTimeout(timeoutId);
       if (this.geocodeAbort === controller) {
@@ -1424,40 +1420,6 @@ class PaczkoMapaApp {
     }
   }
 
-  private bindPointCardSwipe(): void {
-    const card = document.getElementById('point-card');
-    if (!card) return;
-    card.addEventListener(
-      'touchstart',
-      (e) => {
-        if (!this.mobileQuery.matches || card.scrollTop > 0) {
-          this.touchStartY = null;
-          return;
-        }
-        const target = e.target as HTMLElement | null;
-        if (target && target.closest('a, button, details, summary')) {
-          this.touchStartY = null;
-          return;
-        }
-        this.touchStartY = e.touches[0]?.clientY ?? null;
-      },
-      { passive: true },
-    );
-    card.addEventListener(
-      'touchend',
-      (e) => {
-        if (this.touchStartY === null) return;
-        const endY = e.changedTouches[0]?.clientY ?? this.touchStartY;
-        const delta = endY - this.touchStartY;
-        this.touchStartY = null;
-        if (delta > 64) {
-          this.closePointCard();
-        }
-      },
-      { passive: true },
-    );
-  }
-
   private bindEvents(): void {
     document.getElementById('btn-brand-reset')?.addEventListener('click', () => this.resetAll());
     document.getElementById('btn-status')?.addEventListener('click', () => this.openStatusModal());
@@ -1470,7 +1432,7 @@ class PaczkoMapaApp {
     document.getElementById('skip-search')?.addEventListener('click', (e) => {
       e.preventDefault();
       if (this.mobileQuery.matches) {
-        this.setSidebarOpen(true, { focusTarget: 'search', opener: document.getElementById('btn-mobile-search') });
+        this.setSidebarOpen(true, { opener: document.getElementById('btn-mobile-search') });
       } else {
         document.getElementById('search-input')?.focus();
       }
@@ -1480,22 +1442,17 @@ class PaczkoMapaApp {
       this.map.focusMap();
     });
 
-    document.getElementById('btn-sidebar-toggle')?.addEventListener('click', (e) => {
-      const isOpen = document.getElementById('sidebar')?.classList.contains('open') ?? false;
-      this.setSidebarOpen(!isOpen, { opener: e.currentTarget as HTMLElement });
-    });
     document.getElementById('btn-mobile-search')?.addEventListener('click', (e) => {
-      this.setSidebarOpen(true, { focusTarget: 'search', opener: e.currentTarget as HTMLElement });
+      this.setSidebarOpen(true, { opener: e.currentTarget as HTMLElement });
     });
-    document.getElementById('btn-sidebar-close')?.addEventListener('click', () => {
-      this.setSidebarOpen(false);
+    document.getElementById('btn-lang')?.addEventListener('click', () => {
+      if (storeLang(getLang() === 'pl' ? 'en' : 'pl')) window.location.reload();
     });
     document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
       this.setSidebarOpen(false);
     });
 
     this.mobileQuery.addEventListener('change', () => this.syncDrawerResponsiveState());
-    this.bindPointCardSwipe();
 
     document.querySelectorAll<HTMLButtonElement>('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1669,4 +1626,6 @@ class PaczkoMapaApp {
   }
 }
 
+setLang(loadLang());
+applyStaticTranslations(document);
 new PaczkoMapaApp();

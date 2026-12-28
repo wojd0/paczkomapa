@@ -8,7 +8,8 @@ import {
   singleCarrierFromMask,
   spreadColocatedPoints,
 } from './clustering';
-import { escapeHtml, pluralizePl } from './format';
+import { getLocale, t } from './i18n';
+import { escapeHtml } from './format';
 import { CARRIER_PIN_THEME, ICON_LOCATE, renderClusterSvg, renderPointPinSvg, renderSearchPinSvg } from './icons';
 import type { GeocodedPlace } from './search';
 import { CARRIER_META, type CarrierId, type PointRecord } from './types';
@@ -65,8 +66,8 @@ class LocateControl extends L.Control {
     const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-locate');
     const btn = L.DomUtil.create('button', 'leaflet-locate-btn', container) as HTMLButtonElement;
     btn.type = 'button';
-    btn.title = 'Moja lokalizacja';
-    btn.setAttribute('aria-label', 'Moja lokalizacja');
+    btn.title = t().myLocation;
+    btn.setAttribute('aria-label', t().myLocation);
     btn.innerHTML = ICON_LOCATE;
     L.DomEvent.disableClickPropagation(container);
     L.DomEvent.disableScrollPropagation(container);
@@ -132,7 +133,7 @@ export class ParcelMapController {
       preferCanvas: true,
       zoomControl: false,
     });
-    L.control.zoom({ zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(this.map);
+    L.control.zoom({ zoomInTitle: t().zoomIn, zoomOutTitle: t().zoomOut }).addTo(this.map);
 
     this.map.fitBounds(POLAND_BOUNDS, { padding: [8, 8], animate: false });
 
@@ -196,8 +197,8 @@ export class ParcelMapController {
       this.locateControl.setState('error');
       const message =
         e.code === 1
-          ? 'Brak zgody na udostępnienie lokalizacji.'
-          : 'Nie udało się ustalić Twojej lokalizacji.';
+          ? t().locationDenied
+          : t().locationFailed;
       this.onLocateStateChange?.('error', message);
     });
   }
@@ -292,7 +293,7 @@ export class ParcelMapController {
       const cover = card && !card.classList.contains('hidden') ? card.getBoundingClientRect() : null;
       this.map
         .getContainer()
-        .querySelectorAll<HTMLElement>('.leaflet-marker-icon[data-pm-point-id]')
+        .querySelectorAll<HTMLElement>('.leaflet-marker-icon[data-pm-point-id], .leaflet-control-attribution a')
         .forEach((el) => {
           const r = el.getBoundingClientRect();
           const covered =
@@ -324,7 +325,7 @@ export class ParcelMapController {
     marker.addTo(this.searchPinLayer);
     const pinEl = marker.getElement();
     pinEl?.setAttribute('role', 'img');
-    pinEl?.setAttribute('aria-label', `Wyszukany adres: ${shortLabel}`);
+    pinEl?.setAttribute('aria-label', t().searchedAddress(shortLabel));
 
     if (place.bbox) {
       this.map.fitBounds(place.bbox, {
@@ -461,8 +462,8 @@ export class ParcelMapController {
         });
         const count = props.point_count;
         const carrierNote = singleCarrier ? ` ${CARRIER_META[singleCarrier].short}` : '';
-        const countLabel = count >= 1000 ? `${spec.label} (${count.toLocaleString('pl-PL')})` : count.toLocaleString('pl-PL');
-        const clusterName = `${countLabel} ${pluralizePl(count, 'punkt', 'punkty', 'punktów')}${carrierNote} — przybliż`;
+        const countLabel = count >= 1000 ? `${spec.label} (${count.toLocaleString(getLocale())})` : count.toLocaleString(getLocale());
+        const clusterName = `${countLabel} ${t().pointsWord(count)}${carrierNote} — ${t().zoomCluster}`;
         const marker = L.marker([lat, lon], { icon, title: clusterName });
         const expand = () => {
           const nextZoom = Math.min(
@@ -495,7 +496,7 @@ export class ParcelMapController {
     for (const { item: rec, displayLat, displayLon } of positioned) {
       const isSelected = rec.id === this.selectedPointId;
       const icon = this.getPointIcon(rec.carrier, rec.type, isSelected);
-      const pointName = `${CARRIER_PIN_THEME[rec.carrier].monogram} ${rec.name}, ${CARRIER_META[rec.carrier].short}, ${rec.type === 'locker' ? 'automat' : 'punkt odbioru'}${rec.is247 ? ', 24/7' : ''}`;
+      const pointName = `${CARRIER_PIN_THEME[rec.carrier].monogram} ${rec.name}, ${CARRIER_META[rec.carrier].short}, ${(rec.type === 'locker' ? t().locker : t().pickupPoint).toLowerCase()}${rec.is247 ? ', 24/7' : ''}`;
       const marker = L.marker([displayLat, displayLon], {
         icon,
         title: pointName,

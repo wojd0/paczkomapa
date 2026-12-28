@@ -176,21 +176,6 @@ export function renderCarrierBadgeSvg(carrier: CarrierId): string {
   </svg>`;
 }
 
-export function renderTypeLegendIconSvg(type: 'locker' | 'pudo'): string {
-  if (type === 'locker') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" class="seg-icon-svg" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="3"/>
-      <line x1="3" y1="10" x2="21" y2="10"/>
-      <line x1="3" y1="15.5" x2="21" y2="15.5"/>
-      <line x1="12" y1="3" x2="12" y2="21"/>
-    </svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" class="seg-icon-svg" aria-hidden="true">
-    <path d="M12 21.5s6.5-5.5 6.5-11a6.5 6.5 0 1 0-13 0c0 5.5 6.5 11 6.5 11Z"/>
-    <circle cx="12" cy="10.2" r="2.2"/>
-  </svg>`;
-}
-
 export function renderSearchPinSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 30 38" class="pm-search-pin-svg" aria-hidden="true">
     <path d="M15 1.2C7.8 1.2 2 7 2 14.2C2 23.2 12.6 33.8 15 36.4C17.4 33.8 28 23.2 28 14.2C28 7 22.2 1.2 15 1.2Z" fill="#FFFFFF"/>
