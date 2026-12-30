@@ -7115,7 +7115,7 @@
 {"id":"node/12412580032","lat":51.0995644,"lon":16.9983452,"type":"locker","carriers":{"orlen":"720804"},"opening_hours":"24/7"}
 {"id":"node/12413860653","lat":51.7542227,"lon":19.3235514,"type":"locker","carriers":{"dhl":"4595642"},"opening_hours":"24/7"}
 {"id":"node/12413860654","lat":51.754233,"lon":19.3235074,"type":"locker","carriers":{"poczta_polska":null},"opening_hours":"24/7"}
-{"id":"node/12414026118","lat":51.1468965,"lon":17.1310921,"type":"locker","carriers":{"dhl":"4595592"},"opening_hours":"24/7"}
+{"id":"node/12414026118","lat":51.1469021,"lon":17.1311231,"type":"locker","carriers":{"dhl":"4595592"},"opening_hours":"24/7"}
 {"id":"node/12415112653","lat":52.883521,"lon":20.5931421,"type":"locker","carriers":{"dpd":"PL87832"},"opening_hours":"24/7"}
 {"id":"node/12415859540","lat":49.9139133,"lon":18.7520094,"type":"locker","carriers":{"inpost":"STU01BAPP"},"opening_hours":"24/7","wheelchair_accessible":true}
 {"id":"node/12416486512","lat":49.5739222,"lon":20.3468081,"type":"locker","carriers":{"inpost":"KMX01M"},"opening_hours":"24/7"}
@@ -9947,7 +9947,7 @@
 {"id":"node/13136760690","lat":50.8753547,"lon":20.6499133,"type":"locker","carriers":{"dhl":"4593638"},"opening_hours":"24/7"}
 {"id":"node/13136764433","lat":52.2002776,"lon":20.4142865,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
 {"id":"node/13136764434","lat":52.1984634,"lon":20.4173918,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
-{"id":"node/13136764435","lat":52.2135938,"lon":20.4173046,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
+{"id":"node/13136764435","lat":52.2135146,"lon":20.417177,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
 {"id":"node/13136764441","lat":52.1951709,"lon":20.6107841,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
 {"id":"node/13136764442","lat":52.1936323,"lon":20.615779,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
 {"id":"node/13136764443","lat":52.1947739,"lon":20.6214927,"type":"locker","carriers":{"dhl":null},"opening_hours":"24/7"}
@@ -15119,7 +15119,6 @@
 {"id":"node/13506396635","lat":51.7361362,"lon":19.4075288,"type":"locker","carriers":{"inpost":"LOD07APP"},"opening_hours":"24/7","location_description":"na parkingu Stokrotki"}
 {"id":"node/13506396636","lat":51.7374685,"lon":19.3755297,"type":"locker","carriers":{"inpost":"LOD07BAPP"},"opening_hours":"24/7","location_description":"Na posesji prywatnej Łódź ul. Zapaśnicza 94 od ul. Kolarskiej"}
 {"id":"node/13506396637","lat":51.7533,"lon":19.45964,"type":"locker","carriers":{"inpost":"LOD07H"},"opening_hours":"24/7","location_description":"W lokalu ul. Piotrkowska 223"}
-{"id":"node/13506396638","lat":51.7867992,"lon":19.4427765,"type":"locker","carriers":{"inpost":"LOD08APP"},"opening_hours":"24/7","location_description":"Po prawej stronie od wjazdu na parking"}
 {"id":"node/13506396639","lat":51.75903,"lon":19.46991,"type":"locker","carriers":{"inpost":"LOD08H"},"opening_hours":"24/7","location_description":"Diasfera Łódzka"}
 {"id":"node/13506396640","lat":51.7467,"lon":19.45951,"type":"locker","carriers":{"inpost":"LOD09BAPP"},"opening_hours":"24/7","location_description":"Na parkingu przy IX Domie Studenta Politechniki Łódzkiej"}
 {"id":"node/13506396641","lat":51.77795,"lon":19.45462,"type":"locker","carriers":{"inpost":"LOD09H"},"opening_hours":"24/7","location_description":"W lokalu ul. Nowomiejska 5"}
@@ -15146,7 +15145,7 @@
 {"id":"node/13506396664","lat":51.7317962,"lon":19.4337149,"type":"locker","carriers":{"inpost":"LOD222M"},"opening_hours":"24/7","location_description":"Market Dino"}
 {"id":"node/13506396665","lat":51.75091,"lon":19.40555,"type":"locker","carriers":{"inpost":"LOD224M"},"opening_hours":"24/7","location_description":"Przy pawilonach handlowo-usługowych"}
 {"id":"node/13506396666","lat":51.7679554,"lon":19.4256693,"type":"locker","carriers":{"inpost":"LOD228M"},"opening_hours":"24/7","location_description":"Za budynkiem stacji"}
-{"id":"node/13506396667","lat":51.79262,"lon":19.40872,"type":"locker","carriers":{"inpost":"LOD229M"},"opening_hours":"24/7","location_description":"Przy sklepie Biedronka."}
+{"id":"node/13506396667","lat":51.7926275,"lon":19.4086966,"type":"locker","carriers":{"inpost":"LOD229M"},"opening_hours":"24/7","location_description":"Przy sklepie Biedronka."}
 {"id":"node/13506396668","lat":51.80621,"lon":19.47166,"type":"locker","carriers":{"inpost":"LOD22APP"},"opening_hours":"24/7","location_description":"Za sklepem Stokrotka"}
 {"id":"node/13506396669","lat":51.7414478,"lon":19.4627541,"type":"locker","carriers":{"inpost":"LOD22HP"},"opening_hours":"Pn-Nd 08:00-22:00","location_description":"w Lombardzie"}
 {"id":"node/13506396670","lat":51.7481411,"lon":19.4710711,"type":"locker","carriers":{"inpost":"LOD235M"},"opening_hours":"24/7","location_description":"Łódź Słowiańska 1/9"}
@@ -19685,9 +19684,26 @@
 {"id":"node/14525179759","lat":53.8441399,"lon":14.6124049,"type":"locker","carriers":{"dhl":null}}
 {"id":"node/14525813662","lat":51.4743934,"lon":16.9047189,"type":"locker","carriers":{"poczta_polska":null}}
 {"id":"node/14526008148","lat":52.7991895,"lon":16.7324886,"type":"locker","carriers":{"orlen":"237633"}}
-{"id":"node/14527027201","lat":51.7923078,"lon":19.407968,"type":"locker","carriers":{"dhl":null},"address":{"street":"Jana Woronicza","building":"1"}}
-{"id":"node/14527027202","lat":51.7926466,"lon":19.4087266,"type":"locker","carriers":{"dpd":null}}
+{"id":"node/14527027201","lat":51.7922972,"lon":19.4079468,"type":"locker","carriers":{"dhl":"4592523"},"opening_hours":"24/7"}
+{"id":"node/14527027202","lat":51.7926598,"lon":19.4087085,"type":"locker","carriers":{"dpd":"PL94596"},"opening_hours":"24/7"}
 {"id":"node/14527068901","lat":51.7917417,"lon":19.4140759,"type":"locker","carriers":{"dhl":null},"address":{"street":"Uniejowska","building":"8"}}
+{"id":"node/14527921000","lat":49.9739338,"lon":22.0089648,"type":"locker","carriers":{"inpost":"RZE30BAPP"}}
+{"id":"node/14528253249","lat":51.4149669,"lon":21.9888528,"type":"locker","carriers":{"orlen":null}}
+{"id":"node/14528313192","lat":51.4106032,"lon":21.9882838,"type":"locker","carriers":{"orlen":null}}
+{"id":"node/14528313197","lat":51.4105621,"lon":21.9882644,"type":"locker","carriers":{"dpd":null}}
+{"id":"node/14528857630","lat":51.8060716,"lon":16.3158872,"type":"locker","carriers":{"orlen":null}}
+{"id":"node/14528896353","lat":53.9714548,"lon":18.5436185,"type":"locker","carriers":{"orlen":"381739"},"opening_hours":"24/7"}
+{"id":"node/14528946884","lat":54.5947826,"lon":18.3641294,"type":"locker","carriers":{"dhl":"4801663"},"opening_hours":"24/7"}
+{"id":"node/14529762801","lat":51.7877088,"lon":19.4426475,"type":"locker","carriers":{"inpost":"LOD35APP"},"opening_hours":"24/7"}
+{"id":"node/14530121718","lat":49.910288,"lon":20.0603751,"type":"locker","carriers":{"inpost":"XNV02M"},"opening_hours":"24/7"}
+{"id":"node/14531018701","lat":52.0813919,"lon":21.0085204,"type":"locker","carriers":{"dhl":null}}
+{"id":"node/14531113828","lat":52.3990595,"lon":17.1588419,"type":"locker","carriers":{"dhl":"4597212"},"opening_hours":"24/7"}
+{"id":"node/14531113829","lat":52.3991574,"lon":17.1589304,"type":"locker","carriers":{"dpd":"PL83605"},"opening_hours":"24/7"}
+{"id":"node/14531344721","lat":50.0622758,"lon":21.2481674,"type":"locker","carriers":{"dhl":"4800174"}}
+{"id":"node/14531344722","lat":50.0622532,"lon":21.2481787,"type":"locker","carriers":{"dpd":"PL98656"}}
+{"id":"node/14531344723","lat":50.0632068,"lon":21.2685628,"type":"locker","carriers":{"inpost":"GMQ01M"}}
+{"id":"node/14532381676","lat":52.2135409,"lon":20.4171824,"type":"locker","carriers":{"dpd":"PL94380"},"opening_hours":"24/7","wheelchair_accessible":true}
+{"id":"node/14532982712","lat":49.9844023,"lon":20.6859343,"type":"locker","carriers":{"inpost":"MZK01M"},"opening_hours":"24/7"}
 {"id":"node/1502425596","lat":50.0645114,"lon":19.9994032,"type":"locker","carriers":{"inpost":"KRA42N"},"opening_hours":"24/7"}
 {"id":"node/1518004601","lat":50.2791381,"lon":19.0053012,"type":"pudo","carriers":{"poczta_polska":null,"dpd":"PL60619","dhl":"4504585"},"opening_hours":"Pn-So 06:00-23:00; Nd 11:00-20:00"}
 {"id":"node/1518019368","lat":50.2731524,"lon":18.9941346,"type":"pudo","carriers":{"dpd":"PL89417"},"opening_hours":"Pn-So 06:00-22:00; Nd 10:00-20:00"}
@@ -30307,6 +30323,7 @@
 {"id":"way/1597567667","lat":50.3198419,"lon":22.3479895,"type":"locker","carriers":{"inpost":null}}
 {"id":"way/1597567669","lat":50.3182844,"lon":22.3455954,"type":"locker","carriers":{"orlen":null}}
 {"id":"way/1597567670","lat":50.3188377,"lon":22.3454976,"type":"locker","carriers":{"inpost":null}}
+{"id":"way/1598497370","lat":49.6251733,"lon":19.1492432,"type":"locker","carriers":{"inpost":null},"wheelchair_accessible":true}
 {"id":"way/177323283","lat":52.2072591,"lon":18.6313422,"type":"pudo","carriers":{"dpd":"PL15293"},"address":{"street":"Kolejowa","building":"84","city":"Koło","postal_code":"62-600"}}
 {"id":"way/184632364","lat":51.7966583,"lon":16.3253999,"type":"pudo","carriers":{"inpost":null},"opening_hours":"Pn-Pt 08:00-20:00; So 10:00-18:00; Nd 10:00-17:00","address":{"street":"Towarowa","building":"2","city":"Wschowa","postal_code":"67-400"}}
 {"id":"way/233121391","lat":52.0962504,"lon":21.0107329,"type":"pudo","carriers":{"inpost":null,"orlen":null,"dpd":null,"dhl":null},"opening_hours":"Pn-So 06:00-23:00","address":{"street":"Graniczna","building":"3","city":"Piaseczno","postal_code":"05-500"}}
