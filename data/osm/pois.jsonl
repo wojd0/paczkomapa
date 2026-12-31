@@ -524,7 +524,7 @@
 {"id":"node/10269147565","lat":50.3199907,"lon":19.1165035,"type":"locker","carriers":{"orlen":"650612"},"opening_hours":"24/7"}
 {"id":"node/10269148684","lat":50.3157198,"lon":19.1337483,"type":"locker","carriers":{"inpost":"BED05N"}}
 {"id":"node/10269163081","lat":50.3399394,"lon":19.1331733,"type":"locker","carriers":{"inpost":"BED07M"}}
-{"id":"node/10269165005","lat":50.318671,"lon":19.1213509,"type":"locker","carriers":{"inpost":"BED09M"}}
+{"id":"node/10269165005","lat":50.3186689,"lon":19.1212165,"type":"locker","carriers":{"inpost":"BED09M"}}
 {"id":"node/10269165576","lat":50.3515787,"lon":19.0890875,"type":"locker","carriers":{"inpost":"BED01M"}}
 {"id":"node/10269168710","lat":50.3275149,"lon":19.1220678,"type":"locker","carriers":{"inpost":"BED10M"},"opening_hours":"24/7","location_description":"2WAY – Studio reklamy"}
 {"id":"node/10269168779","lat":50.355187,"lon":19.1399534,"type":"locker","carriers":{"inpost":"BED12M"}}
@@ -12273,7 +12273,7 @@
 {"id":"node/13416441703","lat":52.1398051,"lon":21.0595441,"type":"locker","carriers":{"inpost":"WAW01H"},"opening_hours":"24/7","location_description":"Galeria Ursynów (nd niehandlowa - boczne wejście od strony rampy)"}
 {"id":"node/13416441704","lat":52.1438152,"lon":21.0597846,"type":"locker","carriers":{"inpost":"WAW98BAPP"},"opening_hours":"24/7","location_description":"Przy sklepie Warzywniak"}
 {"id":"node/13416441705","lat":52.187979,"lon":20.898628,"type":"locker","carriers":{"inpost":"WAW176A"},"opening_hours":"24/7","location_description":"Przy skrzyżowaniu ulic Hassa i Składkowskiego"}
-{"id":"node/13416441706","lat":52.200047,"lon":20.9694843,"type":"locker","carriers":{"inpost":"WAW137H"},"opening_hours":"24/7","location_description":"W lokalu, obok Ahmad Kebab"}
+{"id":"node/13416441706","lat":52.2000345,"lon":20.9694877,"type":"locker","carriers":{"inpost":"WAW137H"},"opening_hours":"24/7","location_description":"W lokalu, obok Ahmad Kebab"}
 {"id":"node/13416441707","lat":52.234913,"lon":20.9991216,"type":"locker","carriers":{"inpost":"WAW405M"},"opening_hours":"24/7","location_description":"przy tylnym wejściu do budynku od strony parkingu osiedlowego"}
 {"id":"node/13416441708","lat":52.2383914,"lon":20.9886664,"type":"locker","carriers":{"inpost":"WAW01HP"},"opening_hours":"Pn-So 09:00-22:00","location_description":"w sklepie Duży Ben"}
 {"id":"node/13416441709","lat":52.242961,"lon":20.9634996,"type":"locker","carriers":{"inpost":"WAW70HP"},"opening_hours":"Pn-So 07:00-22:00","location_description":"w sklepie Carrefour Express"}
@@ -14811,7 +14811,7 @@
 {"id":"node/13501055597","lat":52.1791916,"lon":20.9773686,"type":"locker","carriers":{"inpost":"WAW745M"},"opening_hours":"24/7","location_description":"Przed budynkiem KOR 39 CA"}
 {"id":"node/13501055598","lat":52.2074602,"lon":21.0086548,"type":"locker","carriers":{"inpost":"WAW76HP"},"opening_hours":"Pn-So 07:00-22:00","location_description":"w sklepie Carrefour Express"}
 {"id":"node/13501055599","lat":52.2147499,"lon":20.9772077,"type":"locker","carriers":{"inpost":"WAW84H"},"opening_hours":"24/7","location_description":"w lokalu użytkowym"}
-{"id":"node/13501055600","lat":52.2316319,"lon":20.9741822,"type":"locker","carriers":{"inpost":"WAW86HP"},"opening_hours":"24/7","location_description":"w lokalu pralni"}
+{"id":"node/13501055600","lat":52.2316256,"lon":20.9741197,"type":"locker","carriers":{"inpost":"WAW86HP"},"opening_hours":"24/7","location_description":"w lokalu pralni"}
 {"id":"node/13501360401","lat":52.2357448,"lon":20.9672171,"type":"locker","carriers":{"inpost":"WAW89H"},"opening_hours":"24/7","location_description":"Przy Wawelberga 1","address":{"street":"Hipolita Wawelberga","building":"1"},"wheelchair_accessible":false}
 {"id":"node/13501360402","lat":52.2222407,"lon":20.9888263,"type":"locker","carriers":{"inpost":"WAW96N"},"opening_hours":"24/7","location_description":"Przy budynku mieszkalnym"}
 {"id":"node/13502305103","lat":50.3015511,"lon":18.6508545,"type":"locker","carriers":{"inpost":"GLI01APP"},"opening_hours":"24/7"}
@@ -19431,7 +19431,7 @@
 {"id":"node/14506181797","lat":53.1656889,"lon":18.1642681,"type":"locker","carriers":{"dpd":"PL80245"}}
 {"id":"node/14506181798","lat":53.1671112,"lon":18.1640576,"type":"locker","carriers":{"dpd":"PL90240"}}
 {"id":"node/14506181799","lat":53.1659297,"lon":18.1745413,"type":"locker","carriers":{"dpd":"PL80419"}}
-{"id":"node/14506181800","lat":53.1606648,"lon":18.1754959,"type":"locker","carriers":{"dpd":"PL81030"}}
+{"id":"node/14506181800","lat":53.1606648,"lon":18.1754959,"type":"locker","carriers":{"dpd":"PL81030"},"opening_hours":"24/7"}
 {"id":"node/14506217701","lat":53.1590711,"lon":18.1745041,"type":"locker","carriers":{"dpd":"PL80422"}}
 {"id":"node/14506217702","lat":53.157799,"lon":18.1741957,"type":"locker","carriers":{"dpd":"PL80421"}}
 {"id":"node/14506217703","lat":53.157918,"lon":18.1714487,"type":"locker","carriers":{"dpd":"PL80420"}}
@@ -19591,7 +19591,7 @@
 {"id":"node/14519022211","lat":53.1522054,"lon":18.1712902,"type":"locker","carriers":{"dhl":"4592380"}}
 {"id":"node/14519022212","lat":53.1582996,"lon":18.1651995,"type":"locker","carriers":{"dhl":"4595508"}}
 {"id":"node/14519022213","lat":53.157774,"lon":18.1706679,"type":"locker","carriers":{"dhl":"4592020"}}
-{"id":"node/14519022215","lat":53.1606665,"lon":18.1750251,"type":"locker","carriers":{"dhl":"4593533"}}
+{"id":"node/14519022215","lat":53.1606665,"lon":18.1750251,"type":"locker","carriers":{"dhl":"4593533"},"opening_hours":"24/7"}
 {"id":"node/14519022216","lat":53.1671385,"lon":18.1755904,"type":"locker","carriers":{"dhl":"4801315"}}
 {"id":"node/14519022217","lat":53.1705207,"lon":18.1608094,"type":"locker","carriers":{"orlen":"285509"},"opening_hours":"24/7"}
 {"id":"node/14519022218","lat":53.1705588,"lon":18.1608302,"type":"locker","carriers":{"dhl":"4593533"}}
@@ -19704,6 +19704,11 @@
 {"id":"node/14531344723","lat":50.0632068,"lon":21.2685628,"type":"locker","carriers":{"inpost":"GMQ01M"}}
 {"id":"node/14532381676","lat":52.2135409,"lon":20.4171824,"type":"locker","carriers":{"dpd":"PL94380"},"opening_hours":"24/7","wheelchair_accessible":true}
 {"id":"node/14532982712","lat":49.9844023,"lon":20.6859343,"type":"locker","carriers":{"inpost":"MZK01M"},"opening_hours":"24/7"}
+{"id":"node/14533864618","lat":53.1606912,"lon":18.1758299,"type":"locker","carriers":{"orlen":"697440"},"opening_hours":"24/7"}
+{"id":"node/14534332329","lat":49.6157131,"lon":19.7505694,"type":"locker","carriers":{"inpost":null}}
+{"id":"node/14534969485","lat":53.124033,"lon":23.1517227,"type":"locker","carriers":{"poczta_polska":null},"opening_hours":"24/7","wheelchair_accessible":true}
+{"id":"node/14535576601","lat":49.8625341,"lon":21.0201228,"type":"locker","carriers":{"dhl":"4800146"},"opening_hours":"24/7"}
+{"id":"node/14535685406","lat":50.6209884,"lon":16.8064751,"type":"locker","carriers":{"inpost":null}}
 {"id":"node/1502425596","lat":50.0645114,"lon":19.9994032,"type":"locker","carriers":{"inpost":"KRA42N"},"opening_hours":"24/7"}
 {"id":"node/1518004601","lat":50.2791381,"lon":19.0053012,"type":"pudo","carriers":{"poczta_polska":null,"dpd":"PL60619","dhl":"4504585"},"opening_hours":"Pn-So 06:00-23:00; Nd 11:00-20:00"}
 {"id":"node/1518019368","lat":50.2731524,"lon":18.9941346,"type":"pudo","carriers":{"dpd":"PL89417"},"opening_hours":"Pn-So 06:00-22:00; Nd 10:00-20:00"}
