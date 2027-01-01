@@ -5224,7 +5224,7 @@
 {"id":"node/12063111253","lat":52.2425202,"lon":18.6025495,"type":"locker","carriers":{"inpost":"OWE01M"},"opening_hours":"24/7","location_description":"Przy Kwiaciarni u Edyty"}
 {"id":"node/12063111254","lat":51.33787,"lon":18.61965,"type":"locker","carriers":{"inpost":"OVK01M"},"opening_hours":"24/7","location_description":"Market Dino"}
 {"id":"node/12063111255","lat":53.0782156,"lon":21.583582,"type":"locker","carriers":{"inpost":"OTS18M"},"opening_hours":"24/7","location_description":"Przy budynku na skrzyżowaniu ulic Markowskiego/Niemena"}
-{"id":"node/12063111256","lat":53.0661126,"lon":21.6134628,"type":"locker","carriers":{"inpost":"OTS17M"},"opening_hours":"24/7","location_description":"Przy biurze Umbrella Systemy Informatyczne"}
+{"id":"node/12063111256","lat":53.0661126,"lon":21.6134628,"type":"locker","carriers":{"inpost":"OTS17M"},"opening_hours":"24/7","location_description":"Przy biurze Umbrella Systemy Informatyczne","wheelchair_accessible":true}
 {"id":"node/12063111257","lat":53.0793075,"lon":21.5799328,"type":"locker","carriers":{"inpost":"OTS16M"},"opening_hours":"24/7","location_description":"COMFORT Salon KRISHOME"}
 {"id":"node/12063111258","lat":53.0610212,"lon":21.6057486,"type":"locker","carriers":{"inpost":"OTS15M"},"opening_hours":"24/7","location_description":"Budynek mieszkaniowy"}
 {"id":"node/12063111259","lat":53.08075,"lon":21.5905865,"type":"locker","carriers":{"inpost":"OTS14M"},"opening_hours":"24/7","location_description":"Przy ulicy Zawadzkiego 6a"}
@@ -11773,7 +11773,7 @@
 {"id":"node/13393815928","lat":54.1415544,"lon":21.859654,"type":"locker","carriers":{"inpost":"PDE01HP"},"opening_hours":"Pn-So 06:00-21:00; Nd 10:00-18:00","location_description":"w sklepie spożywczym"}
 {"id":"node/13393815929","lat":54.2246708,"lon":22.2364416,"type":"locker","carriers":{"inpost":"GRAB01M"},"opening_hours":"24/7","location_description":"przy sklepie Lewiatan"}
 {"id":"node/13393815941","lat":54.1681538,"lon":22.413012,"type":"locker","carriers":{"inpost":"KOVQ01BAPP"},"opening_hours":"24/7","location_description":"Market Dino"}
-{"id":"node/13393815942","lat":54.2084107,"lon":22.9128424,"type":"locker","carriers":{"inpost":"JEE01M"},"opening_hours":"24/7","location_description":"przy sklepie Lewiatan"}
+{"id":"node/13393815942","lat":54.208472,"lon":22.9128745,"type":"locker","carriers":{"inpost":"JEE01M"},"opening_hours":"24/7","location_description":"przy sklepie Lewiatan"}
 {"id":"node/13393815943","lat":54.1790729,"lon":22.6211036,"type":"locker","carriers":{"inpost":"FII01M"},"opening_hours":"24/7","location_description":"przy sklepie Lewiatan"}
 {"id":"node/13393815944","lat":54.287413,"lon":22.5616762,"type":"locker","carriers":{"inpost":"DUE01M"},"opening_hours":"24/7","location_description":"przy sklepie Lewiatan"}
 {"id":"node/13393815945","lat":54.351541,"lon":22.6981822,"type":"locker","carriers":{"inpost":"ZYK01G"},"opening_hours":"24/7","location_description":"Naprzeciwko OSP"}
@@ -19709,6 +19709,9 @@
 {"id":"node/14534969485","lat":53.124033,"lon":23.1517227,"type":"locker","carriers":{"poczta_polska":null},"opening_hours":"24/7","wheelchair_accessible":true}
 {"id":"node/14535576601","lat":49.8625341,"lon":21.0201228,"type":"locker","carriers":{"dhl":"4800146"},"opening_hours":"24/7"}
 {"id":"node/14535685406","lat":50.6209884,"lon":16.8064751,"type":"locker","carriers":{"inpost":null}}
+{"id":"node/14536963811","lat":52.3550963,"lon":20.9845618,"type":"locker","carriers":{"inpost":"WAW857M"},"opening_hours":"24/7","wheelchair_accessible":true}
+{"id":"node/14537027856","lat":54.3262184,"lon":22.967111,"type":"locker","carriers":{"poczta_polska":null},"opening_hours":"24/7"}
+{"id":"node/14538121704","lat":49.8063103,"lon":19.0631814,"type":"locker","carriers":{"inpost":"BBI17BAPP"}}
 {"id":"node/1502425596","lat":50.0645114,"lon":19.9994032,"type":"locker","carriers":{"inpost":"KRA42N"},"opening_hours":"24/7"}
 {"id":"node/1518004601","lat":50.2791381,"lon":19.0053012,"type":"pudo","carriers":{"poczta_polska":null,"dpd":"PL60619","dhl":"4504585"},"opening_hours":"Pn-So 06:00-23:00; Nd 11:00-20:00"}
 {"id":"node/1518019368","lat":50.2731524,"lon":18.9941346,"type":"pudo","carriers":{"dpd":"PL89417"},"opening_hours":"Pn-So 06:00-22:00; Nd 10:00-20:00"}
