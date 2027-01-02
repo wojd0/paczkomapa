@@ -19712,6 +19712,8 @@
 {"id":"node/14536963811","lat":52.3550963,"lon":20.9845618,"type":"locker","carriers":{"inpost":"WAW857M"},"opening_hours":"24/7","wheelchair_accessible":true}
 {"id":"node/14537027856","lat":54.3262184,"lon":22.967111,"type":"locker","carriers":{"poczta_polska":null},"opening_hours":"24/7"}
 {"id":"node/14538121704","lat":49.8063103,"lon":19.0631814,"type":"locker","carriers":{"inpost":"BBI17BAPP"}}
+{"id":"node/14539058501","lat":50.1368921,"lon":21.9658496,"type":"locker","carriers":{"inpost":"GMP02BAPP"},"opening_hours":"24/7"}
+{"id":"node/14540226745","lat":51.1321462,"lon":15.0110361,"type":"locker","carriers":{"dhl":null}}
 {"id":"node/1502425596","lat":50.0645114,"lon":19.9994032,"type":"locker","carriers":{"inpost":"KRA42N"},"opening_hours":"24/7"}
 {"id":"node/1518004601","lat":50.2791381,"lon":19.0053012,"type":"pudo","carriers":{"poczta_polska":null,"dpd":"PL60619","dhl":"4504585"},"opening_hours":"Pn-So 06:00-23:00; Nd 11:00-20:00"}
 {"id":"node/1518019368","lat":50.2731524,"lon":18.9941346,"type":"pudo","carriers":{"dpd":"PL89417"},"opening_hours":"Pn-So 06:00-22:00; Nd 10:00-20:00"}
@@ -23550,7 +23552,7 @@
 {"id":"node/9280422848","lat":54.1899557,"lon":19.4267702,"type":"locker","carriers":{"inpost":"ELB21M"},"opening_hours":"24/7","location_description":"przy budynku EPEC"}
 {"id":"node/9281373891","lat":54.3965992,"lon":18.5790127,"type":"locker","carriers":{"orlen":"APM 446386"}}
 {"id":"node/9281406870","lat":54.3944549,"lon":18.5793841,"type":"locker","carriers":{"orlen":"APM 656164"}}
-{"id":"node/9283027317","lat":52.3838444,"lon":20.9235144,"type":"locker","carriers":{"inpost":"JAB01M"},"opening_hours":"24/7","location_description":"Przy sklepie Lidl"}
+{"id":"node/9283027317","lat":52.3838397,"lon":20.9234956,"type":"locker","carriers":{"inpost":"JAB01M"},"opening_hours":"24/7","location_description":"Przy sklepie Lidl"}
 {"id":"node/9283963157","lat":49.8504494,"lon":19.072173,"type":"locker","carriers":{"inpost":"BBI43M"}}
 {"id":"node/9284211595","lat":54.3187963,"lon":18.5850761,"type":"locker","carriers":{"inpost":"GDA117M"},"opening_hours":"24/7","location_description":"obiekt mieszkalny"}
 {"id":"node/9284211596","lat":54.3192127,"lon":18.5938287,"type":"locker","carriers":{"inpost":"GDA45M"},"opening_hours":"24/7","location_description":"parking"}
